@@ -1,0 +1,131 @@
+﻿<Window x:Class="AmAnh.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        Title="Âm Ảnh" Width="1120" Height="740" MinWidth="760" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Loaded="WindowLoaded" Closing="WindowClosing">
+    <Grid Margin="22,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,16" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="Âm Ảnh" FontSize="30" FontWeight="SemiBold"/>
+                <TextBlock Text="Nghe nhạc và xem video offline" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <Button Content="Cắt và xuất…" Click="OpenExport"/>
+                <Button Style="{StaticResource Primary}" Content="Mở thư mục…" Click="OpenFolder"/>
+            </StackPanel>
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.90*" MinWidth="318"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="1.65*"/>
+            </Grid.ColumnDefinitions>
+            <Border Padding="12" Background="White" CornerRadius="9" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Danh sách phát" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="Thêm tệp…" Click="AddFiles" x:Name="AddFilesButton" Margin="0"/>
+                    </Grid>
+                    <ComboBox Grid.Row="1" x:Name="Views" SelectionChanged="ViewChanged" AutomationProperties.Name="Chọn danh sách phát"/>
+                    <WrapPanel Grid.Row="2" Margin="0,8,0,8">
+                        <Button Content="Tạo" Click="CreatePlaylist" AutomationProperties.Name="Tạo playlist"/>
+                        <Button Content="Đổi tên" Click="RenamePlaylist" x:Name="RenameButton"/>
+                        <Button Content="Xóa playlist" Click="DeletePlaylist" x:Name="DeleteButton"/>
+                    </WrapPanel>
+                    <ListBox Grid.Row="3" x:Name="Files" MouseDoubleClick="MediaDoubleClick" KeyDown="MediaKeyDown"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tệp MP3 và MP4">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="7,8"/>
+                                <Setter Property="ToolTip" Value="{Binding Path}"/>
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Format}" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,0,0"/>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <WrapPanel Grid.Row="4" Margin="0,8,0,0">
+                        <Button Content="Bỏ tệp" Click="RemoveFile" x:Name="RemoveButton"/>
+                        <Button Content="Lên" Click="MoveFileUp" x:Name="UpButton"/>
+                        <Button Content="Xuống" Click="MoveFileDown" x:Name="DownButton"/>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Background="#132430" CornerRadius="9" ClipToBounds="True">
+                <Grid>
+                    <vlc:VideoView x:Name="Video" Visibility="Collapsed"/>
+                    <StackPanel x:Name="TrackCard" Margin="28" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="TrackKind" Text="Nhạc và video" Foreground="#A7DACF" TextAlignment="Center"/>
+                        <TextBlock x:Name="TrackTitle" Text="Chưa phát tệp" FontSize="26" FontWeight="SemiBold" Foreground="White"
+                                   TextAlignment="Center" MaxWidth="540" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+        <Border Grid.Row="2" Margin="0,14,0,0" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="72"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="Elapsed" Text="00:00:00" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsEnabled="False"
+                            IsMoveToPointEnabled="True" ValueChanged="SeekChanged" AutomationProperties.Name="Vị trí phát"
+                            PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd"
+                            LostMouseCapture="SeekCaptureLost"/>
+                    <TextBlock Grid.Column="2" x:Name="Total" Text="00:00:00" TextAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <DockPanel Grid.Row="1" Margin="0,8,0,0" LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                        <Button x:Name="PreviousButton" Content="Bài trước" Click="Previous"/>
+                        <Button x:Name="PlayButton" Style="{StaticResource Primary}" Content="Phát" Click="Play"/>
+                        <Button x:Name="PauseButton" Content="Tạm dừng" Click="Pause"/>
+                        <Button x:Name="NextButton" Content="Bài sau" Click="Next"/>
+                        <CheckBox x:Name="Shuffle" Content="Ngẫu nhiên" VerticalAlignment="Center" Margin="8,0,0,0" Click="ShuffleChanged"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Âm lượng" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Slider x:Name="Volume" Width="92" Minimum="0" Maximum="100" Value="80" ValueChanged="VolumeChanged"
+                                IsMoveToPointEnabled="True" AutomationProperties.Name="Âm lượng" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="VolumeText" Text="80%" Width="40" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock x:Name="Status" Text="Mở thư mục chứa MP3 hoặc MP4 để bắt đầu." Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <TextBlock x:Name="PlaybackError" Foreground="#A3232B" TextWrapping="Wrap" Visibility="Collapsed"/>
+        </StackPanel>
+    </Grid>
+</Window>

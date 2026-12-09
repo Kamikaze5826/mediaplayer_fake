@@ -1,0 +1,281 @@
+﻿using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using AmAnh;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"Âm Ảnh thử nghiệm {Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            CheckQueueAndTimes();
+            var data = Path.Combine(root, "Dữ liệu");
+            CheckStorage(data);
+            Console.WriteLine("PASS: hàng đợi, định dạng mốc và lưu JSON.");
+            if (args.Contains("--core-only"))
+                return 0;
+            var bin = Path.GetFullPath(args.FirstOrDefault(arg => !arg.StartsWith("--")) ??
+                Path.Combine("tools", "ffmpeg"));
+            var ffmpeg = Path.Combine(bin, "ffmpeg.exe");
+            var exporter = new MediaExporter(ffmpeg, Path.Combine(bin, "ffprobe.exe"));
+            var fixtures = MakeFixtures(root, ffmpeg).GetAwaiter().GetResult();
+            CheckExports(root, fixtures, exporter).GetAwaiter().GetResult();
+            if (args.Contains("--wpf"))
+                CheckWpf(root, data, fixtures);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private static void CheckQueueAndTimes()
+    {
+        var queue = new PlaybackQueue(new Random(11));
+        queue.Reset(3);
+        Check(queue.Next() == 0 && queue.Next() == 1 && queue.Next() == 2 && queue.Next() == -1, "Thứ tự phát");
+        Check(queue.Previous() == 1, "Bài trước");
+        queue.Reset(5, 2);
+        queue.SetShuffle(true);
+        var cycle = new[] { queue.Current, queue.Next(), queue.Next(), queue.Next(), queue.Next() };
+        Check(cycle.Distinct().Count() == 5, "Một lượt shuffle không lặp");
+        var next = queue.Next();
+        Check(next != cycle[^1], "Không lặp ở ranh giới hai lượt");
+        Check(queue.Previous() == cycle[^1] && queue.Next() == next, "Lịch sử shuffle");
+        queue.Reset(1, 0);
+        Check(queue.Next() == 0 && queue.Next() == 0 && queue.Previous() == -1, "Shuffle một tệp");
+
+        Check(MediaTime.TryParse("1:02:03,125", out var time) &&
+              MediaTime.Format(time, true) == "01:02:03.125", "Mốc có phần lẻ");
+        Check(MediaTime.TryParse("70", out var seconds) && seconds.TotalSeconds == 70, "Mốc tính bằng giây");
+        Check(!MediaTime.TryParse("00:60", out _) && !MediaTime.TryParse("-3", out _), "Mốc không hợp lệ");
+    }
+
+    private static void CheckStorage(string data)
+    {
+        var before = new Playlist("Nhạc & phim", [@"C:\Thử tệp\B.mp4", @"C:\Thử tệp\A.mp3"]);
+        var store = new PlaylistStore(data);
+        Check(store.Load().Length == 0, "Lần mở đầu tiên");
+        store.Save([before]);
+        var after = new PlaylistStore(data).Load().Single();
+        Check(after.Name == before.Name && after.Files.SequenceEqual(before.Files), "JSON giữ Unicode và thứ tự");
+        store.Save([new("Đã đổi tên", [before.Files[1]])]);
+        Check(new PlaylistStore(data).Load().Single().Name == "Đã đổi tên", "Cập nhật playlist");
+        store.Save([]);
+        Check(new PlaylistStore(data).Load().Length == 0, "Xóa playlist");
+    }
+
+    private sealed record Fixtures(string Folder, string Audio, string SecondAudio, string Video, string Silent);
+
+    private static async Task<Fixtures> MakeFixtures(string root, string ffmpeg)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "Thư mục phát")).FullName;
+        var audio = Path.Combine(folder, "01 Nhạc thử.MP3");
+        var video = Path.Combine(folder, "02 Phim thử.mp4");
+        var secondAudio = Path.Combine(folder, "03 Bài cuối.mp3");
+        var silent = Path.Combine(root, "Video không tiếng.mp4");
+        await Encode(ffmpeg, "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100",
+            "-t", "2.5", "-c:a", "libmp3lame", audio);
+        File.Copy(audio, secondAudio);
+        await Encode(ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25",
+            "-f", "lavfi", "-i", "sine=frequency=660:sample_rate=44100",
+            "-t", "2.5", "-g", "50", "-c:v", "libx264", "-c:a", "aac", video);
+        await Encode(ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25",
+            "-t", "2.5", "-c:v", "libx264", silent);
+        File.WriteAllText(Path.Combine(folder, "ghi chú.txt"), "Bỏ qua");
+        return new(folder, audio, secondAudio, video, silent);
+    }
+
+    private static async Task CheckExports(string root, Fixtures files, MediaExporter exporter)
+    {
+        Check((await MediaLibrary.ScanAsync(files.Folder)).SequenceEqual([files.Audio, files.Video, files.SecondAudio]),
+            "Quét chung MP3/MP4 và bỏ qua tệp khác");
+        var audioHash = Hash(files.Audio);
+        var videoHash = Hash(files.Video);
+        var start = TimeSpan.FromSeconds(.55);
+        var end = TimeSpan.FromSeconds(1.8);
+        var mp4 = Path.Combine(root, "Phim đã cắt.mp4");
+        var mp3 = Path.Combine(root, "Nhạc đã cắt.mp3");
+        var extracted = Path.Combine(root, "Âm thanh từ phim.mp3");
+        await CheckClip(files.Video, mp4, ExportFormat.Video);
+        await CheckClip(files.Audio, mp3, ExportFormat.Audio);
+        await CheckClip(files.Video, extracted, ExportFormat.Audio);
+        Check(audioHash == Hash(files.Audio) && videoHash == Hash(files.Video), "Giữ nguyên nguồn");
+        Console.WriteLine("PASS: quét thư mục Unicode, cắt MP4, cắt MP3 và tách MP3.");
+
+        await ExpectError<InvalidDataException>(() => exporter.ExportAsync(files.Silent, extracted, ExportFormat.Audio,
+            start, end, true, null), "không có luồng âm thanh");
+        await ExpectError<ArgumentException>(() => exporter.ExportAsync(files.Audio, extracted, ExportFormat.Audio,
+            end, start, true, null), "Mốc bắt đầu");
+        await ExpectError<IOException>(() => exporter.ExportAsync(files.Audio, mp3, ExportFormat.Audio,
+            start, end, false, null), "xác nhận");
+        await ExpectError<InvalidOperationException>(() => exporter.ExportAsync(files.Audio, files.Audio, ExportFormat.Audio,
+            start, end, true, null), "khác");
+
+        var previousHash = Hash(mp3);
+        using (File.Open(mp3, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            await ExpectError<UnauthorizedAccessException>(() => exporter.ExportAsync(files.Video, mp3, ExportFormat.Audio,
+                start, end, true, null));
+            Check(previousHash == Hash(mp3), "Xuất lỗi giữ nguyên đích");
+        }
+        using var cancellation = new CancellationTokenSource();
+        var cancelOnProgress = new CallbackProgress(_ => cancellation.Cancel());
+        await ExpectError<OperationCanceledException>(() => exporter.ExportAsync(files.Video, mp3, ExportFormat.Audio,
+            start, end, true, cancelOnProgress, cancellation.Token));
+        Check(cancelOnProgress.Reported, "Hủy trong lần chạy FFmpeg có tiến độ");
+        Check(previousHash == Hash(mp3) && !Directory.EnumerateFiles(root, ".amanh-*").Any(), "Hủy/lỗi giữ đích và dọn tệp tạm");
+        await exporter.ExportAsync(files.Video, mp3, ExportFormat.Audio, start, end, true, null);
+        Check(previousHash != Hash(mp3), "Ghi đè đã xác nhận");
+        Console.WriteLine("PASS: kiểm tra khoảng cắt, thiếu âm thanh, xác nhận ghi đè, lỗi và hủy giữa chừng.");
+
+        async Task CheckClip(string source, string target, ExportFormat format)
+        {
+            var progress = new CallbackProgress(_ => { });
+            await exporter.ExportAsync(source, target, format, start, end, false, progress);
+            var result = await exporter.ProbeAsync(target);
+            Check(result.HasAudio && result.HasVideo == (format == ExportFormat.Video), $"Luồng xuất của {target}");
+            Check(Math.Abs((result.Duration - (end - start)).TotalSeconds) < .085, $"Thời lượng xuất của {target}");
+            Check(progress.Reported, "FFmpeg trả tiến độ");
+        }
+    }
+
+    private static void CheckWpf(string root, string data, Fixtures fixtures)
+    {
+        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.InitializeComponent();
+        var firstWindow = new MainWindow(data);
+        app.MainWindow = firstWindow;
+        Exception? failure = null;
+        app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () =>
+        {
+            try { await RunWpf(); }
+            catch (Exception ex) { failure = ex; }
+            finally { app.Shutdown(); }
+        });
+        app.Run();
+        if (failure is not null)
+            throw new InvalidOperationException("Kiểm thử cửa sổ WPF thất bại.", failure);
+
+        async Task RunWpf()
+        {
+            var window = firstWindow;
+            try
+            {
+                await window.LoadFolderAsync(fixtures.Folder);
+                var list = (ListBox)window.FindName("Files");
+                var title = (TextBlock)window.FindName("TrackTitle");
+                var video = (LibVLCSharp.WPF.VideoView)window.FindName("Video");
+                var status = (TextBlock)window.FindName("Status");
+                Check(list.Items.Count == 3, "WPF nạp thư mục hỗn hợp");
+                window.StartFromView(0);
+                var player = video.MediaPlayer!;
+                await WaitFor(() => player.IsPlaying && player.Length > 0, "MP3 bắt đầu");
+                Check(title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) &&
+                      video.Visibility == Visibility.Collapsed, "WPF hiện tên bài MP3");
+                Invoke(window, "PauseButton");
+                await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng");
+                var seek = (Slider)window.FindName("Seek");
+                await WaitFor(() => seek.IsEnabled, "Bật thanh tua trên tệp có thể tua");
+                seek.Value = 1.30;
+                await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Tua đến mốc 1,30 giây");
+                Invoke(window, "PlayButton");
+                await WaitFor(() => player.IsPlaying, "Phát tiếp");
+                ((Slider)window.FindName("Volume")).Value = 35;
+                await WaitFor(() => Math.Abs(player.Volume - 35) <= 2, $"Điều khiển âm lượng LibVLC (mức ban đầu: {player.Volume})");
+                await WaitFor(() => list.SelectedIndex == 1 && player.VoutCount > 0, "MP3 tự chuyển sang MP4 có đầu ra video");
+                Check(video.Visibility == Visibility.Visible, "Vùng MP4 hiện");
+                await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying, "MP4 tự chuyển sang MP3");
+                await WaitFor(() => status.Text.Contains("Đã hết"), "Dừng cuối danh sách");
+
+                var bad = Path.Combine(root, "Tệp hỏng.mp4");
+                File.WriteAllText(bad, "invalid");
+                var missing = Path.Combine(root, "Tệp đã chuyển đi.mp3");
+                var playlist = new Playlist("Phát lại sau khi mở", [bad, missing, fixtures.Audio, fixtures.Video]);
+                Check(window.SaveLists([playlist], 1), "Lưu playlist bằng cửa sổ WPF");
+                window.StartFromView(0);
+                await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying, "Bỏ qua tệp hỏng và tệp đã di chuyển");
+                Check(((TextBlock)window.FindName("PlaybackError")).Visibility == Visibility.Visible, "Có thông báo lỗi phát");
+            }
+            finally { window.Close(); }
+
+            var reopened = new MainWindow(data);
+            reopened.Show();
+            try
+            {
+                await WaitFor(() => ((ComboBox)reopened.FindName("Views")).Items.Count == 2, "Tải playlist sau khi mở lại cửa sổ");
+                ((ComboBox)reopened.FindName("Views")).SelectedIndex = 1;
+                var items = ((ListBox)reopened.FindName("Files")).Items.Cast<MediaItem>().ToArray();
+                Check(items.Length == 4 && items[2].Path == fixtures.Audio && items[3].Path == fixtures.Video,
+                    "WPF khôi phục tệp và thứ tự");
+            }
+            finally { reopened.Close(); }
+            Console.WriteLine("PASS: WPF phát MP3 → MP4 → MP3, có đầu ra video, tạm dừng/phát tiếp, tua, chỉnh âm lượng, bỏ qua tệp lỗi và mở lại playlist.");
+        }
+    }
+
+    private static void Invoke(Window window, string name)
+    {
+        var peer = new ButtonAutomationPeer((Button)window.FindName(name));
+        ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
+    }
+
+    private static async Task WaitFor(Func<bool> condition, string label)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(12))
+            await Task.Delay(45);
+        Check(condition(), label);
+    }
+
+    private static async Task Encode(string ffmpeg, params string[] args)
+    {
+        var settings = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var arg in new[] { "-v", "error", "-nostdin" }.Concat(args))
+            settings.ArgumentList.Add(arg);
+        using var process = Process.Start(settings)!;
+        var errors = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        var message = await errors;
+        Check(process.ExitCode == 0, $"Sinh tệp thử: {message}");
+    }
+
+    private static async Task ExpectError<T>(Func<Task> action, string? message = null) where T : Exception
+    {
+        try { await action(); }
+        catch (T ex) when (message is null || ex.Message.Contains(message, StringComparison.OrdinalIgnoreCase)) { return; }
+        throw new InvalidOperationException($"Thiếu lỗi mong đợi: {typeof(T).Name} {message}");
+    }
+
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+
+    private static void Check(bool condition, string label)
+    {
+        if (!condition)
+            throw new InvalidOperationException(label);
+    }
+
+    private sealed class CallbackProgress(Action<double> callback) : IProgress<double>
+    {
+        public bool Reported { get; private set; }
+
+        public void Report(double value)
+        {
+            Reported = true;
+            callback(value);
+        }
+    }
+
+}

@@ -1,0 +1,8 @@
+﻿bin/
+obj/
+artifacts/
+.packages/
+.downloads/
+.vs/
+tools/ffmpeg/*
+!tools/ffmpeg/.gitignore

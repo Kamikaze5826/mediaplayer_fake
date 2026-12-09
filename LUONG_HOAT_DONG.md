@@ -4,6 +4,8 @@ Cập nhật tệp này trong cùng thay đổi khi sửa luồng giao diện, h
 
 ## Khởi động và phát
 
+Tệp `Mở Âm Ảnh.exe` có biểu tượng đĩa than và mở `artifacts/AmAnh-win-x64/AmAnh.exe` từ thư mục gốc. Nếu đặt tệp mở trong thư mục phát hành, nó tìm `AmAnh.exe` bên cạnh. Khi thiếu ứng dụng đích, tệp mở hiển thị hướng dẫn thay vì thoát im lặng.
+
 1. `App` mở `MainWindow`. Cửa sổ đọc `%LOCALAPPDATA%\AmAnh\playlists.json`, khởi tạo LibVLC và gắn trình phát vào vùng video. LibVLC ưu tiên giải mã phần cứng khi hỗ trợ và dùng giải mã phần mềm khi cần.
 2. **Mở thư mục** chạy quét nền, lọc MP3/MP4 theo phần mở rộng và sắp xếp theo tên. Quét mới thay thế quét cũ. Nhấp đúp, nhấn Enter hoặc dùng **Phát** để chọn tệp từ danh sách đang xem.
 3. `MainWindow` hiển thị tên bài MP3 hoặc vùng video MP4. Đồng hồ cập nhật thanh tua và thời lượng. **Tạm dừng** giữ vị trí, **Phát** tiếp tục từ vị trí đó. **Bài trước** và **Bài sau** điều khiển hàng đợi đang phát.

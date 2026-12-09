@@ -4,7 +4,7 @@
 
 ## Chạy
 
-Mở `artifacts/AmAnh-win-x64/AmAnh.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
+Nhấp đúp `Mở Âm Ảnh.exe` ở thư mục gốc để mở ứng dụng từ bản phát hành. Bản chạy chính nằm ở `artifacts/AmAnh-win-x64/AmAnh.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
 
 1. Chọn **Mở thư mục**, rồi nhấp đúp tệp hoặc chọn tệp và bấm **Phát**. App quét các tệp trực tiếp trong thư mục. Chọn **Ngẫu nhiên** để phát hết một lượt xáo trộn trước khi bắt đầu lượt mới.
 2. Dùng **Tạo**, **Thêm tệp**, **Bỏ tệp**, **Lên** và **Xuống** để quản lý playlist. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.
@@ -17,6 +17,7 @@ Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể 
 ```powershell
 dotnet build AmAnh.slnx -c Release
 dotnet publish src/AmAnh/AmAnh.csproj -c Release -r win-x64 --self-contained true -o artifacts/AmAnh-win-x64
+.\tools\launcher\Build-Launcher.ps1
 dotnet run --project tests/AmAnh.Tests -c Release -- --wpf
 ```
 

@@ -1,10 +1,10 @@
-﻿# Âm Ảnh
+﻿# mp34
 
 Ứng dụng WPF tiếng Việt để nghe MP3, xem MP4 và cắt media offline trên Windows x64.
 
 ## Chạy
 
-Nhấp đúp `Mở Âm Ảnh.exe` ở thư mục gốc để mở ứng dụng từ bản phát hành. Bản chạy chính nằm ở `artifacts/AmAnh-win-x64/AmAnh.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
+Nhấp đúp `Mở mp34.exe` ở thư mục gốc để mở ứng dụng từ bản phát hành. Bản chạy chính nằm ở `artifacts/mp34-win-x64/mp34.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
 
 Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
 
@@ -14,11 +14,11 @@ Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. �
 
 ## Build và đóng gói
 
-Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể đặt `ffmpeg.exe` và `ffprobe.exe` x64 cùng tệp giấy phép của gói vào `tools/ffmpeg/` trước khi publish. Chọn bản có `libx264` và `libmp3lame`. Nếu đã có bản phát hành, có thể đặt hai tệp vào thư mục con `ffmpeg/` cạnh `AmAnh.exe`. App cũng tìm cạnh EXE và trong `PATH`. Tính năng phát hoạt động khi thiếu FFmpeg. [Bộ FFmpeg Essentials cho Windows](https://www.gyan.dev/ffmpeg/builds/)
+Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể đặt `ffmpeg.exe` và `ffprobe.exe` x64 cùng tệp giấy phép của gói vào `tools/ffmpeg/` trước khi publish. Chọn bản có `libx264` và `libmp3lame`. Nếu đã có bản phát hành, có thể đặt hai tệp vào thư mục con `ffmpeg/` cạnh `mp34.exe`. App cũng tìm cạnh EXE và trong `PATH`. Tính năng phát hoạt động khi thiếu FFmpeg. [Bộ FFmpeg Essentials cho Windows](https://www.gyan.dev/ffmpeg/builds/)
 
 ```powershell
 dotnet build AmAnh.slnx -c Release
-dotnet publish src/AmAnh/AmAnh.csproj -c Release -r win-x64 --self-contained true -o artifacts/AmAnh-win-x64
+dotnet publish src/AmAnh/AmAnh.csproj -c Release -r win-x64 --self-contained true -o artifacts/mp34-win-x64
 .\tools\launcher\Build-Launcher.ps1
 dotnet run --project tests/AmAnh.Tests -c Release -- --wpf
 ```

@@ -1,10 +1,10 @@
-﻿# Luồng hoạt động của Âm Ảnh
+﻿# Luồng hoạt động của mp34
 
 Cập nhật tệp này trong cùng thay đổi khi sửa luồng giao diện, hàng đợi, cách lưu playlist, quy trình xuất hoặc vị trí công cụ. Cập nhật kịch bản kiểm thử tương ứng trong `tests/KIEM_THU.md`.
 
 ## Khởi động và phát
 
-Tệp `Mở Âm Ảnh.exe` có biểu tượng đĩa than và mở `artifacts/AmAnh-win-x64/AmAnh.exe` từ thư mục gốc. Nếu đặt tệp mở trong thư mục phát hành, nó tìm `AmAnh.exe` bên cạnh. Khi thiếu ứng dụng đích, tệp mở hiển thị hướng dẫn thay vì thoát im lặng.
+Tệp `Mở mp34.exe` có biểu tượng đĩa than và mở `artifacts/mp34-win-x64/mp34.exe` từ thư mục gốc. Nếu đặt tệp mở trong thư mục phát hành, nó tìm `mp34.exe` bên cạnh. Khi thiếu ứng dụng đích, tệp mở hiển thị hướng dẫn thay vì thoát im lặng. Dữ liệu vẫn nằm trong `%LOCALAPPDATA%\AmAnh` để đọc được playlist và lựa chọn giao diện đã lưu trước khi đổi tên.
 
 ### Giao diện sáng và tối
 

@@ -13,7 +13,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        var root = Path.Combine(Path.GetTempPath(), $"Âm Ảnh thử nghiệm {Guid.NewGuid():N}");
+        var root = Path.Combine(Path.GetTempPath(), $"mp34 thử nghiệm {Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
         try
         {

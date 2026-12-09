@@ -6,6 +6,8 @@
 
 Nhấp đúp `Mở Âm Ảnh.exe` ở thư mục gốc để mở ứng dụng từ bản phát hành. Bản chạy chính nằm ở `artifacts/AmAnh-win-x64/AmAnh.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
 
+Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
+
 1. Chọn **Mở thư mục**, rồi nhấp đúp tệp hoặc chọn tệp và bấm **Phát**. App quét các tệp trực tiếp trong thư mục. Chọn **Ngẫu nhiên** để phát hết một lượt xáo trộn trước khi bắt đầu lượt mới.
 2. Dùng **Tạo**, **Thêm tệp**, **Bỏ tệp**, **Lên** và **Xuống** để quản lý playlist. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.
 3. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.

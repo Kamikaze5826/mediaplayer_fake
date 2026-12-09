@@ -75,6 +75,12 @@ internal static class Program
         Check(new PlaylistStore(data).Load().Single().Name == "Đã đổi tên", "Cập nhật playlist");
         store.Save([]);
         Check(new PlaylistStore(data).Load().Length == 0, "Xóa playlist");
+        var appearance = new AppearanceStore(data);
+        Check(!appearance.LoadDark(), "Giao diện sáng mặc định");
+        appearance.Save(true);
+        Check(new AppearanceStore(data).LoadDark(), "Lưu giao diện tối");
+        appearance.Save(false);
+        Check(!new AppearanceStore(data).LoadDark(), "Lưu giao diện sáng");
     }
 
     private sealed record Fixtures(string Folder, string Audio, string SecondAudio, string Video, string Silent);
@@ -180,6 +186,24 @@ internal static class Program
                 var video = (LibVLCSharp.WPF.VideoView)window.FindName("Video");
                 var status = (TextBlock)window.FindName("Status");
                 Check(list.Items.Count == 3, "WPF nạp thư mục hỗn hợp");
+                var theme = (ComboBox)window.FindName("ThemePicker");
+                var lightBackground = window.Background;
+                var themePeer = new ComboBoxAutomationPeer(theme);
+                var dropDown = (IExpandCollapseProvider)themePeer.GetPattern(PatternInterface.ExpandCollapse)!;
+                dropDown.Expand();
+                await WaitFor(() => theme.IsDropDownOpen, "Mở bộ chọn giao diện");
+                dropDown.Collapse();
+                theme.SelectedIndex = 1;
+                await WaitFor(() => window.Background != lightBackground && new AppearanceStore(data).LoadDark(),
+                    "Đổi giao diện tối ngay và lưu lựa chọn");
+                var dialog = new ExportWindow(MediaExporter.Discover(), fixtures.Video, _ => null) { Owner = window };
+                dialog.Show();
+                try
+                {
+                    await WaitFor(() => ((ComboBox)dialog.FindName("Format")).IsEnabled, "Đọc thông tin nguồn trong hộp thoại");
+                    Check(dialog.Background == window.Background, "Hộp thoại xuất dùng giao diện tối");
+                }
+                finally { dialog.Close(); }
                 window.StartFromView(0);
                 var player = video.MediaPlayer!;
                 await WaitFor(() => player.IsPlaying && player.Length > 0, "MP3 bắt đầu");
@@ -189,6 +213,8 @@ internal static class Program
                 await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng");
                 var seek = (Slider)window.FindName("Seek");
                 await WaitFor(() => seek.IsEnabled, "Bật thanh tua trên tệp có thể tua");
+                var rail = (System.Windows.Controls.Primitives.Track)seek.Template.FindName("PART_Track", seek);
+                Check(rail.Maximum == seek.Maximum, "Thanh tua mới dùng đúng giới hạn thời gian");
                 seek.Value = 1.30;
                 await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Tua đến mốc 1,30 giây");
                 Invoke(window, "PlayButton");
@@ -197,6 +223,9 @@ internal static class Program
                 await WaitFor(() => Math.Abs(player.Volume - 35) <= 2, $"Điều khiển âm lượng LibVLC (mức ban đầu: {player.Volume})");
                 await WaitFor(() => list.SelectedIndex == 1 && player.VoutCount > 0, "MP3 tự chuyển sang MP4 có đầu ra video");
                 Check(video.Visibility == Visibility.Visible, "Vùng MP4 hiện");
+                theme.SelectedIndex = 0;
+                Check(player.VoutCount > 0 && list.SelectedIndex == 1, "Đổi giao diện khi đang phát không ngắt video");
+                theme.SelectedIndex = 1;
                 await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying, "MP4 tự chuyển sang MP3");
                 await WaitFor(() => status.Text.Contains("Đã hết"), "Dừng cuối danh sách");
 
@@ -216,13 +245,17 @@ internal static class Program
             try
             {
                 await WaitFor(() => ((ComboBox)reopened.FindName("Views")).Items.Count == 2, "Tải playlist sau khi mở lại cửa sổ");
+                var theme = (ComboBox)reopened.FindName("ThemePicker");
+                Check(theme.SelectedIndex == 1, "Tải lại giao diện tối khi mở lại cửa sổ");
+                theme.SelectedIndex = 0;
+                Check(!new AppearanceStore(data).LoadDark(), "Chuyển về giao diện sáng qua cửa sổ");
                 ((ComboBox)reopened.FindName("Views")).SelectedIndex = 1;
                 var items = ((ListBox)reopened.FindName("Files")).Items.Cast<MediaItem>().ToArray();
                 Check(items.Length == 4 && items[2].Path == fixtures.Audio && items[3].Path == fixtures.Video,
                     "WPF khôi phục tệp và thứ tự");
             }
             finally { reopened.Close(); }
-            Console.WriteLine("PASS: WPF phát MP3 → MP4 → MP3, có đầu ra video, tạm dừng/phát tiếp, tua, chỉnh âm lượng, bỏ qua tệp lỗi và mở lại playlist.");
+            Console.WriteLine("PASS: WPF đổi Sáng/Tối và lưu giao diện, phát MP3 → MP4 → MP3, tua, chỉnh âm lượng, bỏ qua tệp lỗi và mở lại playlist.");
         }
     }
 

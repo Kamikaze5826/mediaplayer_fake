@@ -12,6 +12,7 @@ namespace AmAnh;
 public partial class MainWindow : Window
 {
     private readonly PlaylistStore _store;
+    private readonly AppearanceStore _appearance;
     private readonly List<Playlist> _playlists = [];
     private readonly PlaybackQueue _queue = new();
     private readonly DispatcherTimer _timer;
@@ -42,9 +43,26 @@ public partial class MainWindow : Window
     internal MainWindow(string dataFolder)
     {
         _store = new PlaylistStore(dataFolder);
+        _appearance = new AppearanceStore(dataFolder);
+        var dark = _appearance.LoadDark();
+        ((App)Application.Current).ApplyTheme(dark);
         InitializeComponent();
+        ThemePicker.SelectedIndex = dark ? 1 : 0;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += (_, _) => UpdatePlayer();
+    }
+
+    private void ThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || ThemePicker.SelectedIndex < 0)
+            return;
+        var dark = ThemePicker.SelectedIndex == 1;
+        ((App)Application.Current).ApplyTheme(dark);
+        try { _appearance.Save(dark); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowError($"Không lưu được giao diện cho lần mở sau: {ex.Message}");
+        }
     }
 
     private void WindowLoaded(object sender, RoutedEventArgs e)
@@ -404,7 +422,7 @@ public partial class MainWindow : Window
         _current = null;
         Video.Visibility = Visibility.Collapsed;
         TrackCard.Visibility = Visibility.Visible;
-        TrackKind.Text = "Nhạc và video";
+        TrackKind.Text = "";
         TrackTitle.Text = "Chưa phát tệp";
         ResetTime();
         Status.Text = attempted.Count > 0 ? "Không còn tệp có thể phát theo hướng này." : "Đã hết danh sách phát.";

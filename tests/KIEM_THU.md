@@ -10,6 +10,7 @@ Từ thư mục gốc, chạy `dotnet run --project tests/AmAnh.Tests -c Release
 | Tạm dừng, phát tiếp, tua và chỉnh âm lượng | LibVLC cập nhật trạng thái, vị trí và âm lượng |
 | Tệp hỏng và đường dẫn mất | Báo lỗi và phát tệp hợp lệ theo sau |
 | Lưu playlist và tạo lại cửa sổ WPF | Đọc lại tên, đường dẫn Unicode và thứ tự |
+| Đổi Sáng/Tối và tạo lại cửa sổ WPF | Đổi màu ngay, hộp thoại dùng cùng giao diện và khôi phục lựa chọn khi mở lại |
 | Cắt MP4, cắt MP3 và tách MP3 ở mốc 0,55–1,80 giây | Đúng loại luồng, thời lượng sai khác dưới 85 ms với media mẫu, nguồn giữ nguyên |
 | MP4 không có tiếng, mốc sai và đích trùng nguồn | Hiện lỗi và giữ tệp hiện có |
 | Đích tồn tại, lỗi ghi đè, hủy sau khi nhận tiến độ | Bắt buộc xác nhận ghi đè, giữ đích cũ khi lỗi/hủy và dọn tệp tạm |

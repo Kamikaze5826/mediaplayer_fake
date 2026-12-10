@@ -93,6 +93,11 @@ internal static class Program
         Check(new AppearanceStore(data).LoadDark(), "Lưu giao diện tối");
         appearance.Save(false);
         Check(!new AppearanceStore(data).LoadDark(), "Lưu giao diện sáng");
+        Check(!appearance.LoadEnglish(), "Tiếng Việt là ngôn ngữ mặc định");
+        appearance.SaveLanguage(true);
+        Check(new AppearanceStore(data).LoadEnglish(), "Lưu lựa chọn tiếng Anh");
+        appearance.SaveLanguage(false);
+        Check(!new AppearanceStore(data).LoadEnglish(), "Lưu lựa chọn tiếng Việt");
 
         var sessions = new PlaybackSessionStore(data);
         var emptySession = new PlaybackSession(null, null, null, 0);
@@ -261,6 +266,10 @@ internal static class Program
                 Check(title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) &&
                       video.Visibility == Visibility.Collapsed, "WPF hiện tên bài MP3");
                 Check(!fullscreen.IsEnabled, "Toàn màn hình chỉ khả dụng với MP4");
+                var repeatKey = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Space)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                ((Button)window.FindName("RepeatButton")).RaiseEvent(repeatKey);
+                Check(!repeatKey.Handled, "Space trên nút lặp được chuyển cho nút xử lý");
                 PressKey(Key.Space);
                 await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Space tạm dừng");
                 Check(ReferenceEquals(play.Content, window.FindResource("PlayIcon")), "Hiện biểu tượng phát khi tạm dừng");
@@ -542,6 +551,37 @@ internal static class Program
                     "Khôi phục tệp riêng lẻ trong danh sách");
             }
             finally { restoredSingle.Close(); }
+
+            var languageData = Path.Combine(root, "language-settings");
+            var vietnamese = new MainWindow(languageData);
+            vietnamese.Show();
+            try
+            {
+                var languages = (ComboBox)vietnamese.FindName("LanguagePicker");
+                Check(languages.SelectedIndex == 0, "Cửa sổ mặc định chọn tiếng Việt");
+                languages.SelectedIndex = 1;
+                Check(new AppearanceStore(languageData).LoadEnglish() &&
+                      ((TextBlock)vietnamese.FindName("Status")).Text.Contains("Mở lại MP34"),
+                    "Chọn English lưu ngôn ngữ và báo mở lại");
+            }
+            finally { vietnamese.Close(); }
+
+            var english = new MainWindow(languageData);
+            english.Show();
+            try
+            {
+                var languages = (ComboBox)english.FindName("LanguagePicker");
+                Check(languages.SelectedIndex == 1 && Equals(((Button)english.FindName("SearchButton")).Content, "Search") &&
+                      ((TextBlock)english.FindName("Status")).Text == "Ready",
+                    "Mở lại MP34 dùng giao diện tiếng Anh");
+                Check(UiText.Format("VolumeFeedback", 35) == "Volume 35%", "Dịch nội dung có tham số sang tiếng Anh");
+                var export = new ExportWindow(MediaExporter.Discover(), null, _ => null);
+                Check(export.Title == "Trim and export media", "Hộp thoại xuất hiển thị tiếng Anh");
+                export.Close();
+                languages.SelectedIndex = 0;
+                Check(!new AppearanceStore(languageData).LoadEnglish(), "Có thể chọn lại tiếng Việt");
+            }
+            finally { english.Close(); }
 
             Console.WriteLine("PASS: WPF tự phát tệp MP3 và MP4 riêng lẻ, dừng khi hết và khôi phục phiên phát.");
             Console.WriteLine("PASS: WPF phát toàn màn hình, điều hướng playlist và khôi phục thư mục, bài cùng vị trí phát.");

@@ -111,20 +111,20 @@ public partial class PlaylistPanel : UserControl
 
     private void CreatePlaylist(object sender, RoutedEventArgs e)
     {
-        if (AskName("Tạo playlist") is { } name)
+        if (AskName(UiText.Get("CreatePlaylist")) is { } name)
             ChangePlaylist(null, new(name, []));
     }
 
     private void RenamePlaylist(object sender, RoutedEventArgs e)
     {
-        if (OpenedPlaylist is { } list && AskName("Đổi tên playlist", list) is { } name && name != list.Name)
+        if (OpenedPlaylist is { } list && AskName(UiText.Get("RenamePlaylist"), list) is { } name && name != list.Name)
             ChangePlaylist(list, list with { Name = name }, Files.SelectedIndex);
     }
 
     private void DeletePlaylist(object sender, RoutedEventArgs e)
     {
         if (OpenedPlaylist is { } list &&
-            MessageBox.Show(Window.GetWindow(this), $"Xóa playlist “{list.Name}”?", "Xóa playlist",
+            MessageBox.Show(Window.GetWindow(this), UiText.Format("DeletePlaylistPrompt", list.Name), UiText.Get("DeletePlaylist"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
             ChangePlaylist(list, null);
     }
@@ -133,7 +133,7 @@ public partial class PlaylistPanel : UserControl
     {
         if (OpenedPlaylist is not { } list)
             return;
-        var dialog = new OpenFileDialog { Title = "Thêm tệp vào playlist", Filter = "MP3 và MP4|*.mp3;*.mp4", Multiselect = true };
+        var dialog = new OpenFileDialog { Title = UiText.Get("AddFilesToPlaylist"), Filter = UiText.Get("SourceFilter"), Multiselect = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true)
         {
             var files = list.Files.Concat(dialog.FileNames.Where(MediaLibrary.Supports))
@@ -181,7 +181,7 @@ public partial class PlaylistPanel : UserControl
         try { _save(updated, previous, replacement); }
         catch (Exception ex)
         {
-            ShowError($"Không lưu được playlist: {ex.Message}");
+            ShowError(UiText.Format("PlaylistSaveError", ex.Message));
             return;
         }
         _playlists = updated;

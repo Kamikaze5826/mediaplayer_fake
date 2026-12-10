@@ -69,10 +69,12 @@ public partial class MainWindow : Window
         _appearance = new AppearanceStore(dataFolder);
         _sessionStore = new PlaybackSessionStore(dataFolder);
         _loadedSession = _session = _sessionStore.Load();
+        UiText.UseEnglish = _appearance.LoadEnglish();
         var dark = _appearance.LoadDark();
         ((App)Application.Current).ApplyTheme(dark);
         InitializeComponent();
         ThemePicker.SelectedIndex = dark ? 1 : 0;
+        LanguagePicker.SelectedIndex = UiText.UseEnglish ? 1 : 0;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += (_, _) => UpdatePlayer();
         _fullscreenControlsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -90,7 +92,25 @@ public partial class MainWindow : Window
         try { _appearance.Save(dark); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ShowError($"Không lưu được giao diện cho lần mở sau: {ex.Message}");
+            ShowError(UiText.Format("ThemeSaveError", ex.Message));
+        }
+    }
+
+    private void LanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || LanguagePicker.SelectedIndex < 0)
+            return;
+
+        var english = LanguagePicker.SelectedIndex == 1;
+        try
+        {
+            _appearance.SaveLanguage(english);
+            LanguagePicker.ToolTip = english == UiText.UseEnglish ? null : UiText.Get("LanguageChanged");
+            Status.Text = (string?)LanguagePicker.ToolTip ?? UiText.Get("Ready");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowError(UiText.Format("LanguageSaveError", ex.Message));
         }
     }
 
@@ -106,7 +126,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Không khởi động được LibVLC: {ex.Message}");
+            ShowError(UiText.Format("VlcStartupError", ex.Message));
             PlayButton.IsEnabled = PreviousButton.IsEnabled = NextButton.IsEnabled = false;
         }
 
@@ -127,10 +147,10 @@ public partial class MainWindow : Window
         Files.SelectedIndex = TrackIndex(_folderFiles, track);
         if (Files.SelectedItem is { } item)
             Files.ScrollIntoView(item);
-        TrackKind.Text = "Phát lần gần nhất";
+        TrackKind.Text = UiText.Get("LastPlayed");
         TrackTitle.Text = Path.GetFileNameWithoutExtension(track);
         Elapsed.Text = MediaTime.Format(TimeSpan.FromTicks(_session.PositionMilliseconds * TimeSpan.TicksPerMillisecond));
-        Status.Text = $"Sẵn sàng phát tiếp · {Path.GetFileName(track)}";
+        Status.Text = UiText.Format("ResumeReady", Path.GetFileName(track));
     }
 
     private void WindowClosing(object? sender, CancelEventArgs e)
@@ -165,7 +185,7 @@ public partial class MainWindow : Window
         try { _sessionStore.Save(_session); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Trace.TraceWarning("Không lưu được phiên phát MP34: {0}", ex.Message);
+            Trace.TraceWarning(UiText.Get("SessionSaveError"), ex.Message);
         }
     }
 
@@ -175,9 +195,9 @@ public partial class MainWindow : Window
         const string thisPc = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
         var dialog = new OpenFileDialog
         {
-            Title = "Chọn tệp MP3 hoặc MP4",
+            Title = UiText.Get("ChooseMediaFile"),
             InitialDirectory = thisPc,
-            Filter = "Tệp MP3 và MP4|*.mp3;*.mp4|Tất cả tệp|*.*"
+            Filter = UiText.Get("MediaFilter")
         };
         if (dialog.ShowDialog(this) == true)
             OpenSingleFile(dialog.FileName);
@@ -189,7 +209,7 @@ public partial class MainWindow : Window
             return false;
         if (!MediaLibrary.Supports(path) || !File.Exists(path))
         {
-            ShowError($"Không tìm thấy tệp MP3 hoặc MP4 có thể mở: {path}");
+            ShowError(UiText.Format("OpenMediaError", path));
             return false;
         }
 
@@ -205,14 +225,14 @@ public partial class MainWindow : Window
     {
         _folderFiles = files;
         Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
-        FolderFilesButton.Content = standalone ? "Tệp đang mở" : "Tệp trong thư mục";
-        AutomationProperties.SetName(Files, standalone ? "Tệp đang mở" : "Tệp MP3 và MP4 trong thư mục");
+        FolderFilesButton.Content = standalone ? UiText.Get("OpenFileList") : UiText.Get("FolderFiles");
+        AutomationProperties.SetName(Files, standalone ? UiText.Get("OpenFileList") : UiText.Get("FolderMedia"));
         ShowLibrary(LibraryView.Folder);
     }
 
     private async void OpenFolder(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Chọn thư mục chứa MP3 và MP4" };
+        var dialog = new OpenFolderDialog { Title = UiText.Get("ChooseMediaFolder") };
         if (dialog.ShowDialog(this) == true)
             await LoadFolderAsync(dialog.FolderName);
     }
@@ -234,7 +254,7 @@ public partial class MainWindow : Window
         _scan?.Cancel();
         using var scan = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _scan = scan;
-        Status.Text = "Đang quét thư mục…";
+        Status.Text = UiText.Get("ScanningFolder");
         try
         {
             var files = await MediaLibrary.ScanAsync(folder, scan.Token);
@@ -243,14 +263,14 @@ public partial class MainWindow : Window
             SetFileList(files, standalone: false);
             if (_playingPlaylist is null && (_active || _playingFiles.Length > 0))
                 UpdatePlaybackFiles(files);
-            Status.Text = _folderFiles.Length == 0 ? "Thư mục không có tệp MP3 hoặc MP4." :
-                $"{_folderFiles.Length} tệp trong {folder}";
+            Status.Text = _folderFiles.Length == 0 ? UiText.Get("EmptyFolder") :
+                UiText.Format("FolderCount", _folderFiles.Length, folder);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            Status.Text = "Quét thư mục thất bại.";
-            ShowError($"Không mở được thư mục: {ex.Message}");
+            Status.Text = UiText.Get("FolderScanFailed");
+            ShowError(UiText.Format("FolderOpenError", ex.Message));
         }
         finally
         {
@@ -272,7 +292,7 @@ public partial class MainWindow : Window
             Playlist[] playlists = [];
             string? loadError = null;
             try { playlists = _store.Load(); }
-            catch (Exception ex) { loadError = $"Không tải được playlist: {ex.Message}"; }
+            catch (Exception ex) { loadError = UiText.Format("PlaylistLoadError", ex.Message); }
             _playlistPanel = new PlaylistPanel(playlists, loadError, SavePlaylists, StartPlayback);
             _playlistPanel.TrackSelectionChanged += (_, _) => UpdatePlayButton();
             PlaylistHost.Content = _playlistPanel;
@@ -323,8 +343,8 @@ public partial class MainWindow : Window
         if (selection is not null)
             SearchResults.SelectedItem = results.FirstOrDefault(item => SameTrack(item.Path, selection.Path));
         EmptySearch.Text = _searchFiles.Length == 0
-            ? "Mở tệp, chọn thư mục hoặc thêm tệp vào playlist để tìm kiếm."
-            : "Không tìm thấy tệp phù hợp.";
+            ? UiText.Get("SearchEmptyLibrary")
+            : UiText.Get("SearchNoResults");
         EmptySearch.Visibility = results.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -364,7 +384,7 @@ public partial class MainWindow : Window
         _playingPlaylist = replacement;
         UpdatePlaybackFiles(replacement?.Files ?? []);
         if (_active)
-            SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
+            SetPlaybackStatus(_paused ? UiText.Get("PlaybackPaused") : UiText.Get("Playing"));
     }
 
     private void UpdatePlaybackFiles(string[] files)
@@ -387,7 +407,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Cắt và xuất", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, ex.Message, UiText.Get("Export"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -474,7 +494,7 @@ public partial class MainWindow : Window
                 ShowFullscreenControls();
 
             if (modifiers == ModifierKeys.None && e.OriginalSource is not TextBox &&
-                !ThemePicker.IsDropDownOpen && !SearchType.IsDropDownOpen)
+                !LanguagePicker.IsDropDownOpen && !ThemePicker.IsDropDownOpen && !SearchType.IsDropDownOpen)
                 HandlePlaybackShortcut(e);
         }
     }
@@ -483,7 +503,7 @@ public partial class MainWindow : Window
     {
         switch (e.Key)
         {
-            case Key.Space when _active:
+            case Key.Space when _active && e.OriginalSource is not (ButtonBase or ComboBox):
                 if (!e.IsRepeat)
                     ToggleCurrentPlayback();
                 break;
@@ -590,7 +610,7 @@ public partial class MainWindow : Window
         RestoreVideoCursor();
         SetCompactControls(true);
         MovePlaybackControls(FullscreenOverlay, new Thickness(8, 0, 8, 8));
-        SetButtonIcon(PopoutButton, "ReturnVideoIcon", "Đưa video về cửa sổ chính");
+        SetButtonIcon(PopoutButton, "ReturnVideoIcon", UiText.Get("ReturnToMain"));
 
         // Move the existing VideoView so the active LibVLC output keeps the same HWND.
         MainVideoHost.Children.Remove(Video);
@@ -623,7 +643,7 @@ public partial class MainWindow : Window
         PopoutPlaceholder.Visibility = Visibility.Collapsed;
         MovePlaybackControls(WindowedControls, new Thickness(0, 16, 0, 0));
         SetCompactControls(false);
-        SetButtonIcon(PopoutButton, "PopoutIcon", "Mở cửa sổ video nổi");
+        SetButtonIcon(PopoutButton, "PopoutIcon", UiText.Get("OpenPopout"));
         if (activateMain)
         {
             if (WindowState == WindowState.Minimized)
@@ -681,7 +701,7 @@ public partial class MainWindow : Window
         PlayerLayout.Margin = fullscreen ? new Thickness(0) : new Thickness(24, 18, 24, 14);
         VideoPanel.CornerRadius = new CornerRadius(fullscreen ? 0 : 18);
         SetButtonIcon(FullscreenButton, fullscreen ? "ExitFullscreenIcon" : "FullscreenIcon",
-            fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình", fullscreen ? "Esc hoặc F11" : "F11");
+            fullscreen ? UiText.Get("ExitFullscreen") : UiText.Get("Fullscreen"), fullscreen ? UiText.Get("ExitFullscreenShortcut") : "F11");
         UpdatePlayButton();
         if (fullscreen)
         {
@@ -786,7 +806,7 @@ public partial class MainWindow : Window
     {
         _paused = !_paused;
         _player!.SetPause(_paused);
-        SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
+        SetPlaybackStatus(_paused ? UiText.Get("PlaybackPaused") : UiText.Get("Playing"));
         UpdatePlayButton();
     }
 
@@ -843,7 +863,7 @@ public partial class MainWindow : Window
     private void UpdatePlayButton()
     {
         var canPause = ControlsCurrentTrack() && !_paused;
-        SetButtonIcon(PlayButton, canPause ? "PauseIcon" : "PlayIcon", canPause ? "Tạm dừng" : "Phát");
+        SetButtonIcon(PlayButton, canPause ? "PauseIcon" : "PlayIcon", canPause ? UiText.Get("Paused") : UiText.Get("Play"));
     }
 
     private void SetButtonIcon(Button button, string resource, string label, string? tooltip = null)
@@ -899,9 +919,9 @@ public partial class MainWindow : Window
         };
         var (icon, label) = _queue.Repeat switch
         {
-            RepeatMode.All => ("RepeatIcon", "Lặp danh sách"),
-            RepeatMode.One => ("RepeatOneIcon", "Lặp một bài"),
-            _ => ("RepeatIcon", "Tắt lặp")
+            RepeatMode.All => ("RepeatIcon", UiText.Get("RepeatAll")),
+            RepeatMode.One => ("RepeatOneIcon", UiText.Get("RepeatOne")),
+            _ => ("RepeatIcon", UiText.Get("RepeatOff"))
         };
         if (_queue.Repeat == RepeatMode.Off)
         {
@@ -955,20 +975,20 @@ public partial class MainWindow : Window
                 catch (Exception ex)
                 {
                     StopCurrent();
-                    ShowError($"Không phát được “{Path.GetFileName(path)}”: {ex.Message}");
+                    ShowError(UiText.Format("PlaybackError", Path.GetFileName(path), ex.Message));
                 }
             }
             else
-                ShowError($"Không tìm thấy “{Path.GetFileName(path)}”. Tệp có thể đã bị di chuyển hoặc xóa.");
+                ShowError(UiText.Format("PlaybackMissing", Path.GetFileName(path)));
             index = backwards ? _queue.Previous() : _queue.Next();
         }
         _resumePending = false;
         _current = null;
         SetVideoVisible(false);
         TrackKind.Text = "";
-        TrackTitle.Text = "Chưa phát tệp";
+        TrackTitle.Text = UiText.Get("NoTrack");
         ResetTime();
-        Status.Text = attempted.Count > 0 ? "Không còn tệp có thể phát theo hướng này." : "Đã hết danh sách phát.";
+        Status.Text = attempted.Count > 0 ? UiText.Get("NoPlayableFiles") : UiText.Get("EndOfList");
     }
 
     private void StartMedia(string path, HashSet<string> attempted, bool backwards)
@@ -980,9 +1000,9 @@ public partial class MainWindow : Window
         ResetTime();
         TrackTitle.Text = Path.GetFileNameWithoutExtension(path);
         var video = Path.GetExtension(path).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
-        TrackKind.Text = video ? "Video MP4" : "Nhạc MP3";
+        TrackKind.Text = video ? UiText.Get("Mp4Video") : UiText.Get("Mp3Music");
         SetVideoVisible(video);
-        SetPlaybackStatus("Đang phát");
+        SetPlaybackStatus(UiText.Get("Playing"));
         _media = new Media(_vlc!, path, FromType.FromPath);
         var position = _resumePending && SameTrack(path, _session.Track) ? _session.PositionMilliseconds : 0;
         if (position > 0)
@@ -992,7 +1012,7 @@ public partial class MainWindow : Window
         _player!.EndReached += _onEnd;
         _player.EncounteredError += _onError;
         if (!_player.Play(_media))
-            throw new IOException("LibVLC không mở được tệp.");
+            throw new IOException(UiText.Get("VlcOpenError"));
         _resumePending = false;
         _session = _session with { Track = path, PlaylistName = _playingPlaylist?.Name, PositionMilliseconds = position };
         UpdatePlayButton();
@@ -1004,7 +1024,7 @@ public partial class MainWindow : Window
             return;
         if (error || _player!.Length <= 0)
         {
-            ShowError($"Không phát được “{Path.GetFileName(path)}”. Tệp có thể hỏng hoặc không còn truy cập được.");
+            ShowError(UiText.Format("PlaybackUnreadable", Path.GetFileName(path)));
             Advance(backwards ? _queue.Previous() : _queue.Next(), attempted, backwards);
         }
         else
@@ -1124,9 +1144,9 @@ public partial class MainWindow : Window
         if (VolumeButton is not null)
         {
             var muted = e.NewValue == 0;
-            SetButtonIcon(VolumeButton, muted ? "MuteIcon" : "VolumeIcon", muted ? "Bật tiếng" : "Tắt tiếng");
+            SetButtonIcon(VolumeButton, muted ? "MuteIcon" : "VolumeIcon", muted ? UiText.Get("Unmute") : UiText.Get("Mute"));
             if (IsLoaded)
-                ShowPlaybackFeedback(muted ? "MuteIcon" : "VolumeIcon", $"Âm lượng {(int)e.NewValue}%");
+                ShowPlaybackFeedback(muted ? "MuteIcon" : "VolumeIcon", UiText.Format("VolumeFeedback", (int)e.NewValue));
         }
     }
 

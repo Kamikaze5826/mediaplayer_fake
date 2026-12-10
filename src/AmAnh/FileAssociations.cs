@@ -46,7 +46,7 @@ internal static class FileAssociations
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
-            Trace.TraceWarning("Không đăng ký được mục Open with cho MP34: {0}", ex.Message);
+            Trace.TraceWarning(UiText.Get("FileAssociationError"), ex.Message);
         }
     }
 

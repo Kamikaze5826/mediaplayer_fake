@@ -1,26 +1,26 @@
 ﻿<Window x:Class="AmAnh.ExportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Style="{StaticResource AppWindow}" Title="Cắt và xuất tệp" Width="575" SizeToContent="Height" ResizeMode="NoResize"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:AmAnh"
+        Style="{StaticResource AppWindow}" Title="{local:UiString ExportTitle}" Width="575" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="WindowLoaded" Closing="WindowClosing">
     <StackPanel Margin="20">
         <StackPanel x:Name="Inputs">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <Label Content="Tệp nguồn" Target="{Binding ElementName=Source}" Padding="0,0,0,7"/>
+                    <Label Content="{local:UiString SourceFile}" Target="{Binding ElementName=Source}" Padding="0,0,0,7"/>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Chọn tệp…" Click="Browse" Margin="8,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Content="{local:UiString ChooseFile}" Click="Browse" Margin="8,0,0,0"/>
                         <TextBox x:Name="Source" IsReadOnly="True" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </DockPanel>
                     <TextBlock x:Name="SourceLength" Foreground="{DynamicResource Muted}" Margin="0,6,0,10"/>
-                    <Label Content="Định dạng xuất" Target="{Binding ElementName=Format}" Padding="0,0,0,7"/>
+                    <Label Content="{local:UiString ExportFormat}" Target="{Binding ElementName=Format}" Padding="0,0,0,7"/>
                     <ComboBox x:Name="Format" SelectionChanged="FormatChanged" IsEnabled="False"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                 <StackPanel>
-                    <TextBlock Text="Đoạn cần cắt" FontSize="17" FontWeight="SemiBold"/>
-                    <TextBlock Text="Nhập giây, mm:ss hoặc hh:mm:ss.fff." Foreground="{DynamicResource Muted}" Margin="0,4,0,9"/>
+                    <TextBlock Text="{local:UiString TrimRange}" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="{local:UiString TimeInputHint}" Foreground="{DynamicResource Muted}" Margin="0,4,0,9"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -28,19 +28,19 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <Label Content="Bắt đầu" Target="{Binding ElementName=Start}" Padding="0,0,0,5"/>
+                            <Label Content="{local:UiString Start}" Target="{Binding ElementName=Start}" Padding="0,0,0,5"/>
                             <TextBox x:Name="Start" TextChanged="RangeChanged"/>
-                            <Button Content="Lấy vị trí phát" Click="UseStart" Margin="0,7,0,0"
-                                    AutomationProperties.Name="Lấy vị trí phát làm mốc bắt đầu"/>
+                            <Button Content="{local:UiString UsePlaybackPosition}" Click="UseStart" Margin="0,7,0,0"
+                                    AutomationProperties.Name="{local:UiString UseStartPosition}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <Label Content="Kết thúc" Target="{Binding ElementName=End}" Padding="0,0,0,5"/>
+                            <Label Content="{local:UiString End}" Target="{Binding ElementName=End}" Padding="0,0,0,5"/>
                             <TextBox x:Name="End" TextChanged="RangeChanged"/>
-                            <Button Content="Lấy vị trí phát" Click="UseEnd" Margin="0,7,0,0"
-                                    AutomationProperties.Name="Lấy vị trí phát làm mốc kết thúc"/>
+                            <Button Content="{local:UiString UsePlaybackPosition}" Click="UseEnd" Margin="0,7,0,0"
+                                    AutomationProperties.Name="{local:UiString UseEndPosition}"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock x:Name="ClipLength" Text="Độ dài đoạn: —" Foreground="{DynamicResource Accent}"
+                    <TextBlock x:Name="ClipLength" Text="{local:UiString EmptyClipDuration}" Foreground="{DynamicResource Accent}"
                                FontWeight="SemiBold" Margin="0,12,0,0"/>
                 </StackPanel>
             </Border>
@@ -50,9 +50,9 @@
             <TextBlock x:Name="Status" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MinHeight="20"/>
         </ScrollViewer>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,13,0,0">
-            <Button x:Name="CloseButton" Content="Đóng" Click="CloseDialog"/>
-            <Button x:Name="CancelButton" Content="Hủy xuất" IsEnabled="False" Click="CancelExport"/>
-            <Button x:Name="ExportButton" Content="Chọn nơi lưu và xuất…" Style="{StaticResource Primary}" Margin="0"
+            <Button x:Name="CloseButton" Content="{local:UiString Close}" Click="CloseDialog"/>
+            <Button x:Name="CancelButton" Content="{local:UiString CancelExport}" IsEnabled="False" Click="CancelExport"/>
+            <Button x:Name="ExportButton" Content="{local:UiString ChooseExportDestination}" Style="{StaticResource Primary}" Margin="0"
                     IsEnabled="False" Click="Export"/>
         </StackPanel>
     </StackPanel>

@@ -10,6 +10,10 @@ Tệp `MP34.exe` có biểu tượng đĩa than và mở `artifacts/mp34-win-x64
 
 Cửa sổ chính đọc `%LOCALAPPDATA%\AmAnh\theme.txt` trước khi hiển thị và dùng giao diện sáng nếu chưa có lựa chọn. Ô **Giao diện** đổi bảng màu ngay trong cửa sổ chính và các hộp thoại của ứng dụng, rồi lưu lựa chọn cho lần mở sau. Vùng phát video giữ nền tối và hiển thị đĩa than cùng tên bài khi phát MP3.
 
+### Ngôn ngữ giao diện
+
+MP34 đọc `language.txt` trong `%LOCALAPPDATA%\AmAnh` trước khi tạo giao diện và dùng tiếng Việt nếu chưa có lựa chọn. Chọn **Tiếng Việt** hoặc **English** trên thanh đầu cửa sổ để lưu cho lần mở tiếp theo. Hộp thoại chọn tệp của Windows dùng ngôn ngữ hiển thị của hệ điều hành cho các nút chuẩn.
+
 ### Phát media
 
 1. `App` mở `MainWindow`, khởi tạo LibVLC và gắn trình phát vào vùng video. LibVLC ưu tiên giải mã phần cứng khi hỗ trợ và dùng giải mã phần mềm khi cần.

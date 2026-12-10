@@ -20,9 +20,9 @@ public partial class NameWindow : Window
     private void Save(object sender, RoutedEventArgs e)
     {
         if (PlaylistName.Length == 0)
-            Error.Text = "Nhập tên playlist.";
+            Error.Text = UiText.Get("PlaylistNameRequired");
         else if (_exists(PlaylistName))
-            Error.Text = "Tên playlist đã tồn tại.";
+            Error.Text = UiText.Get("PlaylistNameExists");
         else
             DialogResult = true;
     }

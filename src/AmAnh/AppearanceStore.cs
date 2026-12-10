@@ -4,23 +4,26 @@ namespace AmAnh;
 
 internal sealed class AppearanceStore(string folder)
 {
-    private readonly string _path = Path.Combine(folder, "theme.txt");
+    public bool LoadDark() => ReadSetting("theme.txt") == "dark";
+    public bool LoadEnglish() => ReadSetting("language.txt") == "en";
+    public void Save(bool dark) => WriteSetting("theme.txt", dark ? "dark" : "light");
+    public void SaveLanguage(bool english) => WriteSetting("language.txt", english ? "en" : "vi");
 
-    public bool LoadDark()
+    private string? ReadSetting(string file)
     {
-        try { return File.ReadAllText(_path).Trim() == "dark"; }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
+        try { return File.ReadAllText(Path.Combine(folder, file)).Trim(); }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
-    public void Save(bool dark)
+    private void WriteSetting(string file, string value)
     {
         Directory.CreateDirectory(folder);
-        var temp = Path.Combine(folder, $".theme-{Guid.NewGuid():N}.tmp");
+        var temp = Path.Combine(folder, $".{file}-{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllText(temp, dark ? "dark" : "light");
-            File.Move(temp, _path, overwrite: true);
+            File.WriteAllText(temp, value);
+            File.Move(temp, Path.Combine(folder, file), overwrite: true);
         }
         finally
         {

@@ -41,10 +41,10 @@ public sealed class PlaylistStore(string folder)
         {
             using var stream = File.OpenRead(_path);
             var playlists = JsonSerializer.Deserialize<Playlist[]>(stream, Options)
-                ?? throw new InvalidDataException("Dữ liệu playlist trống.");
+                ?? throw new InvalidDataException(UiText.Get("PlaylistDataEmpty"));
             if (playlists.Any(list => list is null || string.IsNullOrWhiteSpace(list.Name) ||
                                       list.Files is null || list.Files.Any(string.IsNullOrWhiteSpace)))
-                throw new InvalidDataException("Nội dung playlist không hợp lệ.");
+                throw new InvalidDataException(UiText.Get("PlaylistDataInvalid"));
             return playlists;
         }
         catch (FileNotFoundException) { return []; }

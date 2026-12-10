@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="OfflineMedia" xml:space="preserve"><value>Offline music and video</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="ThemeOptions" xml:space="preserve"><value>Light or dark theme</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Export" xml:space="preserve"><value>Trim and export</value></data>
+  <data name="ExportMenu" xml:space="preserve"><value>Trim and export…</value></data>
+  <data name="OpenFile" xml:space="preserve"><value>Open file…</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Open folder…</value></data>
+  <data name="FolderFiles" xml:space="preserve"><value>Folder files</value></data>
+  <data name="Playlist" xml:space="preserve"><value>Playlists</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="FolderMedia" xml:space="preserve"><value>MP3 and MP4 files in the folder</value></data>
+  <data name="OpenMediaHint" xml:space="preserve"><value>Open an MP3 or MP4 file, or choose a folder.</value></data>
+  <data name="FileName" xml:space="preserve"><value>File name</value></data>
+  <data name="FileType" xml:space="preserve"><value>File type</value></data>
+  <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="Mp3Music" xml:space="preserve"><value>MP3 audio</value></data>
+  <data name="Mp4Video" xml:space="preserve"><value>MP4 video</value></data>
+  <data name="SearchResults" xml:space="preserve"><value>Search results</value></data>
+  <data name="PlayingInPopout" xml:space="preserve"><value>Playing in the floating window</value></data>
+  <data name="ReturnVideo" xml:space="preserve"><value>Return video</value></data>
+  <data name="Record" xml:space="preserve"><value>Vinyl record</value></data>
+  <data name="NoTrack" xml:space="preserve"><value>Nothing playing</value></data>
+  <data name="PlaybackPosition" xml:space="preserve"><value>Playback position</value></data>
+  <data name="Fullscreen" xml:space="preserve"><value>Full screen</value></data>
+  <data name="OpenPopout" xml:space="preserve"><value>Open floating video window</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous track</value></data>
+  <data name="Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Next" xml:space="preserve"><value>Next track</value></data>
+  <data name="Shuffle" xml:space="preserve"><value>Shuffle</value></data>
+  <data name="RepeatOff" xml:space="preserve"><value>Repeat off</value></data>
+  <data name="Mute" xml:space="preserve"><value>Mute</value></data>
+  <data name="Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="CreatePlaylistMenu" xml:space="preserve"><value>Create playlist…</value></data>
+  <data name="SavedPlaylists" xml:space="preserve"><value>Saved playlists</value></data>
+  <data name="NoPlaylists" xml:space="preserve"><value>No playlists yet.</value></data>
+  <data name="BackToPlaylists" xml:space="preserve"><value>Back to playlists</value></data>
+  <data name="AddFilesMenu" xml:space="preserve"><value>+ Add files…</value></data>
+  <data name="RenameMenu" xml:space="preserve"><value>Rename…</value></data>
+  <data name="DeleteMenu" xml:space="preserve"><value>Delete…</value></data>
+  <data name="DeletePlaylist" xml:space="preserve"><value>Delete playlist</value></data>
+  <data name="RemoveFile" xml:space="preserve"><value>Remove file</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="PlaylistFiles" xml:space="preserve"><value>Files in the playlist</value></data>
+  <data name="AddPlaylistMediaHint" xml:space="preserve"><value>Add MP3 or MP4 files to this playlist.</value></data>
+  <data name="PlaylistName" xml:space="preserve"><value>Playlist name</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="ExportTitle" xml:space="preserve"><value>Trim and export media</value></data>
+  <data name="SourceFile" xml:space="preserve"><value>Source file</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Choose file…</value></data>
+  <data name="ExportFormat" xml:space="preserve"><value>Export format</value></data>
+  <data name="TrimRange" xml:space="preserve"><value>Trim range</value></data>
+  <data name="TimeInputHint" xml:space="preserve"><value>Enter seconds, mm:ss, or hh:mm:ss.fff.</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="End" xml:space="preserve"><value>End</value></data>
+  <data name="UsePlaybackPosition" xml:space="preserve"><value>Use playback position</value></data>
+  <data name="UseStartPosition" xml:space="preserve"><value>Use playback position as start</value></data>
+  <data name="UseEndPosition" xml:space="preserve"><value>Use playback position as end</value></data>
+  <data name="EmptyClipDuration" xml:space="preserve"><value>Clip duration: —</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="CancelExport" xml:space="preserve"><value>Cancel export</value></data>
+  <data name="ChooseExportDestination" xml:space="preserve"><value>Choose destination and export…</value></data>
+  <data name="PopoutTitle" xml:space="preserve"><value>MP34 · Floating video</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageChanged" xml:space="preserve"><value>Language saved. Reopen MP34 to apply it.</value></data>
+  <data name="LanguageSaveError" xml:space="preserve"><value>Could not save the language: {0}</value></data>
+  <data name="ThemeSaveError" xml:space="preserve"><value>Could not save the theme: {0}</value></data>
+  <data name="VlcStartupError" xml:space="preserve"><value>Could not start LibVLC: {0}</value></data>
+  <data name="LastPlayed" xml:space="preserve"><value>Last played</value></data>
+  <data name="ResumeReady" xml:space="preserve"><value>Ready to resume · {0}</value></data>
+  <data name="SessionSaveError" xml:space="preserve"><value>Could not save the MP34 playback session: {0}</value></data>
+  <data name="ChooseMediaFile" xml:space="preserve"><value>Choose an MP3 or MP4 file</value></data>
+  <data name="MediaFilter" xml:space="preserve"><value>MP3 and MP4 files|*.mp3;*.mp4|All files|*.*</value></data>
+  <data name="OpenMediaError" xml:space="preserve"><value>Could not find an MP3 or MP4 file to open: {0}</value></data>
+  <data name="OpenFileList" xml:space="preserve"><value>Open file</value></data>
+  <data name="ChooseMediaFolder" xml:space="preserve"><value>Choose a folder with MP3 and MP4 files</value></data>
+  <data name="ScanningFolder" xml:space="preserve"><value>Scanning folder…</value></data>
+  <data name="EmptyFolder" xml:space="preserve"><value>This folder has no MP3 or MP4 files.</value></data>
+  <data name="FolderCount" xml:space="preserve"><value>{0} file(s) in {1}</value></data>
+  <data name="FolderScanFailed" xml:space="preserve"><value>Folder scan failed.</value></data>
+  <data name="FolderOpenError" xml:space="preserve"><value>Could not open the folder: {0}</value></data>
+  <data name="PlaylistLoadError" xml:space="preserve"><value>Could not load playlists: {0}</value></data>
+  <data name="SearchEmptyLibrary" xml:space="preserve"><value>Open a file or folder, or add files to a playlist to search.</value></data>
+  <data name="SearchNoResults" xml:space="preserve"><value>No matching files.</value></data>
+  <data name="Paused" xml:space="preserve"><value>Pause</value></data>
+  <data name="PlaybackPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Playing" xml:space="preserve"><value>Playing</value></data>
+  <data name="ReturnToMain" xml:space="preserve"><value>Return video to the main window</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Exit full screen</value></data>
+  <data name="ExitFullscreenShortcut" xml:space="preserve"><value>Esc or F11</value></data>
+  <data name="RepeatAll" xml:space="preserve"><value>Repeat list</value></data>
+  <data name="RepeatOne" xml:space="preserve"><value>Repeat one</value></data>
+  <data name="PlaybackError" xml:space="preserve"><value>Could not play “{0}”: {1}</value></data>
+  <data name="PlaybackMissing" xml:space="preserve"><value>Could not find “{0}”. The file may have been moved or deleted.</value></data>
+  <data name="NoPlayableFiles" xml:space="preserve"><value>No more playable files in this direction.</value></data>
+  <data name="EndOfList" xml:space="preserve"><value>End of playback list.</value></data>
+  <data name="VlcOpenError" xml:space="preserve"><value>LibVLC could not open the file.</value></data>
+  <data name="PlaybackUnreadable" xml:space="preserve"><value>Could not play “{0}”. The file may be damaged or inaccessible.</value></data>
+  <data name="Unmute" xml:space="preserve"><value>Unmute</value></data>
+  <data name="VolumeFeedback" xml:space="preserve"><value>Volume {0}%</value></data>
+  <data name="ChooseDriveFolderFile" xml:space="preserve"><value>Choose a drive, folder, or MP3/MP4 file.</value></data>
+  <data name="FileAssociationError" xml:space="preserve"><value>Could not register Open with for MP34: {0}</value></data>
+  <data name="ChooseSourceHint" xml:space="preserve"><value>Choose an MP3 or MP4 file to set the trim points.</value></data>
+  <data name="ChooseSource" xml:space="preserve"><value>Choose source file</value></data>
+  <data name="SourceFilter" xml:space="preserve"><value>MP3 and MP4|*.mp3;*.mp4</value></data>
+  <data name="ReadingSource" xml:space="preserve"><value>Reading media information…</value></data>
+  <data name="SourceDuration" xml:space="preserve"><value>Source duration: {0}</value></data>
+  <data name="TrimMp4" xml:space="preserve"><value>Trim MP4 (precise)</value></data>
+  <data name="ExtractMp3" xml:space="preserve"><value>Extract audio as MP3</value></data>
+  <data name="TrimMp3" xml:space="preserve"><value>Trim MP3</value></data>
+  <data name="SourceReadError" xml:space="preserve"><value>Could not read the source file: {0}</value></data>
+  <data name="PlaybackPositionUnavailable" xml:space="preserve"><value>The source file must be playing or paused to use its current position.</value></data>
+  <data name="ClipDuration" xml:space="preserve"><value>Clip duration: {0}</value></data>
+  <data name="SourceNoAudio" xml:space="preserve"><value>The source file has no audio stream.</value></data>
+  <data name="SourceNoVideo" xml:space="preserve"><value>The source file has no video stream.</value></data>
+  <data name="TrimRangeInvalid" xml:space="preserve"><value>Start must precede end, and both must be within the file duration.</value></data>
+  <data name="SaveExport" xml:space="preserve"><value>Save exported file</value></data>
+  <data name="DestinationDiffers" xml:space="preserve"><value>Choose a destination other than the source file.</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>Overwrite “{0}”?</value></data>
+  <data name="ConfirmOverwrite" xml:space="preserve"><value>Confirm overwrite</value></data>
+  <data name="Exporting" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="ExportProgress" xml:space="preserve"><value>Exporting… {0:0}%</value></data>
+  <data name="ExportSaved" xml:space="preserve"><value>Saved: {0}</value></data>
+  <data name="ExportCanceled" xml:space="preserve"><value>Export canceled.</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="CancelingExport" xml:space="preserve"><value>Canceling export and removing temporary files…</value></data>
+  <data name="PlaylistDataEmpty" xml:space="preserve"><value>Playlist data is empty.</value></data>
+  <data name="PlaylistDataInvalid" xml:space="preserve"><value>Playlist data is invalid.</value></data>
+  <data name="CreatePlaylist" xml:space="preserve"><value>Create playlist</value></data>
+  <data name="RenamePlaylist" xml:space="preserve"><value>Rename playlist</value></data>
+  <data name="DeletePlaylistPrompt" xml:space="preserve"><value>Delete playlist “{0}”?</value></data>
+  <data name="AddFilesToPlaylist" xml:space="preserve"><value>Add files to playlist</value></data>
+  <data name="PlaylistSaveError" xml:space="preserve"><value>Could not save the playlist: {0}</value></data>
+  <data name="PlaylistNameRequired" xml:space="preserve"><value>Enter a playlist name.</value></data>
+  <data name="PlaylistNameExists" xml:space="preserve"><value>That playlist name already exists.</value></data>
+  <data name="FfmpegMissing" xml:space="preserve"><value>Missing {0}. Place the tools in the ffmpeg folder next to the app or add them to PATH.</value></data>
+  <data name="SourceMissing" xml:space="preserve"><value>The source file was moved, deleted, or is inaccessible.</value></data>
+  <data name="DurationReadError" xml:space="preserve"><value>Could not read the media duration.</value></data>
+  <data name="InvalidDestinationExtension" xml:space="preserve"><value>The destination extension must match the export format.</value></data>
+  <data name="DestinationExists" xml:space="preserve"><value>The destination file already exists. Confirm before overwriting.</value></data>
+  <data name="ExportNoAudio" xml:space="preserve"><value>The source file has no audio stream to export as MP3.</value></data>
+  <data name="ExportNoVideo" xml:space="preserve"><value>The source file has no video stream to export as MP4.</value></data>
+  <data name="ExportNoStreams" xml:space="preserve"><value>The trim range produced no media streams for export.</value></data>
+  <data name="ExportRangeInvalid" xml:space="preserve"><value>Start must be zero or greater and precede end. Both must be within the file duration.</value></data>
+  <data name="MediaToolStartError" xml:space="preserve"><value>Could not start the media processing tool.</value></data>
+  <data name="MediaToolError" xml:space="preserve"><value>{0} failed ({1}). {2}</value></data>
+</root>

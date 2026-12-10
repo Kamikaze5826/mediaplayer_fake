@@ -1,0 +1,26 @@
+name: Build and test Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build MP34
+        run: dotnet build AmAnh.slnx -c Release
+      - name: Run core tests
+        run: dotnet run --project tests/AmAnh.Tests -c Release --no-build -- --core-only

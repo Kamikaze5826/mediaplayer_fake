@@ -12,11 +12,13 @@ Từ thư mục gốc, chạy `dotnet run --project tests/AmAnh.Tests -c Release
 | Để con trỏ đứng yên trên video | Con trỏ ẩn sau 2 giây ở cửa sổ thường và toàn màn hình, hiện lại khi di chuột hoặc rời vùng video |
 | Chuyển MP4 giữa cửa sổ chính, cửa sổ nổi và toàn màn hình | Giữ vị trí và trạng thái phát, giới hạn kích thước cửa sổ nổi, tiếp tục hiển thị khi thu nhỏ MP34 và đưa video về khi đóng |
 | Tạm dừng, phát tiếp, tua và chỉnh âm lượng | LibVLC cập nhật trạng thái, vị trí và âm lượng. Bấm vào hình MP4 để đổi trạng thái phát. Rê thanh tua hiện mốc xem trước, còn thao tác tua và chỉnh âm lượng hiện giá trị mới |
+| Nhấn Space trên nút điều khiển đang có focus | Để nút nhận phím Space. Khi focus ở vùng phát, Space tạm dừng hoặc phát tiếp |
 | Đóng rồi mở lại khi đang xem video | Nạp lại thư mục, chọn video lần trước và phát tiếp từ vị trí đã lưu sau khi bấm Phát |
 | Tệp hỏng và đường dẫn mất | Báo lỗi và phát tệp hợp lệ theo sau |
 | Tạo, đổi tên, sắp xếp và bỏ tệp trong khung playlist | Lưu thay đổi, giữ tệp gốc và đọc lại tên, đường dẫn Unicode, thứ tự khi mở lại |
 | Chuyển giữa danh sách playlist, bài trong playlist và tệp trong thư mục | Điều hướng trong cửa sổ chính và giữ hàng đợi đang phát khi đổi mục xem |
 | Đổi Sáng/Tối và tạo lại cửa sổ WPF | Đổi màu ngay, hộp thoại dùng cùng giao diện và khôi phục lựa chọn khi mở lại |
+| Chọn English rồi mở lại MP34 | Lưu ngôn ngữ, dịch cửa sổ chính và hộp thoại xuất, cho phép chuyển lại tiếng Việt |
 | Cắt MP4, cắt MP3 và tách MP3 ở mốc 0,55–1,80 giây | Đúng loại luồng, thời lượng sai khác dưới 85 ms với media mẫu, nguồn giữ nguyên |
 | MP4 không có tiếng, mốc sai và đích trùng nguồn | Hiện lỗi và giữ tệp hiện có |
 | Đích tồn tại, lỗi ghi đè, hủy sau khi nhận tiến độ | Bắt buộc xác nhận ghi đè, giữ đích cũ khi lỗi/hủy và dọn tệp tạm |

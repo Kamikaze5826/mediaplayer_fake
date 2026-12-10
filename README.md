@@ -1,14 +1,20 @@
 ﻿# MP34
 
-Ứng dụng WPF tiếng Việt để nghe MP3, xem MP4 và cắt media offline trên Windows x64.
+Ứng dụng WPF tiếng Việt và tiếng Anh để nghe MP3, xem MP4 và cắt media offline trên Windows x64.
 
-## Chạy
+**English** · MP34 is an offline MP3/MP4 player and media trimmer for Windows x64. Choose **English** in **Ngôn ngữ** and reopen MP34 to switch the interface. Download the portable ZIP from [Releases](https://github.com/Kamikaze5826/mediaplayer_fake/releases) when available.
 
-Nhấp đúp `MP34.exe` ở thư mục gốc để mở ứng dụng. Bản chạy chính nằm ở `artifacts/mp34-win-x64/MP34.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
+## Tải và chạy trên Windows x64
+
+Mở [GitHub Releases](https://github.com/Kamikaze5826/mediaplayer_fake/releases), tải `MP34-win-x64.zip` nếu có, giải nén toàn bộ rồi mở `MP34.exe` trong thư mục vừa giải nén. Gói chạy có sẵn .NET Desktop Runtime và LibVLC x64. Tính năng cắt và xuất cần FFmpeg.
+
+Nếu dùng **Code → Download ZIP** hoặc clone repo, hãy làm theo phần **Build và đóng gói** trước. Tệp `MP34.exe` ở gốc repo là trình khởi chạy và cần bản dựng trong `artifacts/mp34-win-x64/`.
 
 Sau khi mở MP34 một lần, nhấp chuột phải vào tệp MP3 hoặc MP4 trong File Explorer rồi chọn **Open with (Mở bằng) → MP34**. Nếu MP34 chưa hiện ở menu con, chọn **Choose another app (Chọn ứng dụng khác)** để xem danh sách. Trong ứng dụng, bấm **Mở tệp…** để xem các ổ đĩa ở **This PC (Máy tính này)**, rồi chọn tệp MP3 hoặc MP4 muốn phát. Bộ lọc **Tất cả tệp** cho phép xem thêm các định dạng khác trong hộp thoại.
 
 Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
+
+Chọn **Ngôn ngữ → Tiếng Việt** hoặc **English** trên thanh đầu cửa sổ. MP34 lưu lựa chọn và áp dụng khi mở lại.
 
 MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau mở lại, bấm **Phát** để tiếp tục.
 
@@ -28,7 +34,7 @@ Khi xem MP4, bấm biểu tượng **Video nổi** cạnh nút toàn màn hình 
 
 | Phím | Thao tác |
 | --- | --- |
-| `Space` | Tạm dừng hoặc tiếp tục tệp đang phát |
+| `Space` | Tạm dừng hoặc tiếp tục tệp đang phát. Khi đang chọn một nút bằng bàn phím, kích hoạt nút đó |
 | `←` / `→` | Lùi hoặc tiến 5 giây |
 | `↑` / `↓` | Tăng hoặc giảm âm lượng 5 điểm phần trăm |
 | `Ctrl+K`, rồi `O` | Xem các ổ đĩa trong **Máy tính này** và chọn thư mục hoặc tệp MP3/MP4 |

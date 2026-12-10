@@ -1,6 +1,6 @@
 ﻿<Window x:Class="AmAnh.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:AmAnh"
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
         Style="{StaticResource AppWindow}" Title="MP34" Width="1140" Height="748" MinWidth="760" MinHeight="620"
         Icon="Assets/Disc.png" WindowStartupLocation="CenterScreen" Loaded="WindowLoaded" Closing="WindowClosing"
@@ -19,20 +19,31 @@
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="MP34" FontSize="28" FontWeight="Bold" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
-                    <TextBlock Text="Nhạc và video offline" Foreground="{DynamicResource Muted}" FontSize="13"/>
+                    <TextBlock Text="{local:UiString OfflineMedia}" Foreground="{DynamicResource Muted}" FontSize="13"/>
                 </StackPanel>
             </StackPanel>
-            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Label Content="Giao diện" Target="{Binding ElementName=ThemePicker}" VerticalAlignment="Center"
-                       Padding="0" Margin="0,0,8,0" Foreground="{DynamicResource Muted}"/>
-                <ComboBox x:Name="ThemePicker" Width="80" Margin="0,0,16,0" SelectionChanged="ThemeChanged" AutomationProperties.Name="Giao diện sáng hoặc tối">
-                    <ComboBoxItem Content="Sáng"/>
-                    <ComboBoxItem Content="Tối"/>
-                </ComboBox>
-                <Button Content="Cắt và xuất…" Click="OpenExport" MinHeight="38" Margin="0,0,8,0"/>
-                <Button Content="Mở tệp…" Click="OpenFile" MinHeight="38" Margin="0,0,8,0"/>
-                <Button Style="{StaticResource Primary}" Content="Mở thư mục…" Click="OpenFolder" MinHeight="38" Margin="0"/>
-            </StackPanel>
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
+                    <Label Content="{local:UiString Language}" Target="{Binding ElementName=LanguagePicker}" VerticalAlignment="Center"
+                           Padding="0" Margin="0,0,8,0" Foreground="{DynamicResource Muted}"/>
+                    <ComboBox x:Name="LanguagePicker" Width="94" SelectionChanged="LanguageChanged"
+                              AutomationProperties.Name="{local:UiString Language}">
+                        <ComboBoxItem Content="Tiếng Việt"/>
+                        <ComboBoxItem Content="English"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
+                    <Label Content="{local:UiString Theme}" Target="{Binding ElementName=ThemePicker}" VerticalAlignment="Center"
+                           Padding="0" Margin="0,0,8,0" Foreground="{DynamicResource Muted}"/>
+                    <ComboBox x:Name="ThemePicker" Width="80" SelectionChanged="ThemeChanged" AutomationProperties.Name="{local:UiString ThemeOptions}">
+                        <ComboBoxItem Content="{local:UiString ThemeLight}"/>
+                        <ComboBoxItem Content="{local:UiString ThemeDark}"/>
+                    </ComboBox>
+                </StackPanel>
+                <Button Content="{local:UiString ExportMenu}" Click="OpenExport" MinHeight="38" Margin="0,0,8,4"/>
+                <Button Content="{local:UiString OpenFile}" Click="OpenFile" MinHeight="38" Margin="0,0,8,4"/>
+                <Button Style="{StaticResource Primary}" Content="{local:UiString OpenFolder}" Click="OpenFolder" MinHeight="38" Margin="0,0,0,4"/>
+            </WrapPanel>
         </DockPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -52,18 +63,18 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="FolderFilesButton" Content="Tệp trong thư mục" Click="OpenFolderList"
+                        <Button x:Name="FolderFilesButton" Content="{local:UiString FolderFiles}" Click="OpenFolderList"
                                 Style="{StaticResource Primary}" Margin="0,0,6,0" Padding="8,5"/>
-                        <Button Grid.Column="1" x:Name="PlaylistsButton" Content="Playlist" Click="OpenPlaylists"
+                        <Button Grid.Column="1" x:Name="PlaylistsButton" Content="{local:UiString Playlist}" Click="OpenPlaylists"
                                 Margin="0,0,6,0" Padding="4,5"/>
-                        <Button Grid.Column="2" x:Name="SearchButton" Content="Tìm kiếm" Click="OpenSearch"
+                        <Button Grid.Column="2" x:Name="SearchButton" Content="{local:UiString Search}" Click="OpenSearch"
                                 Margin="0" Padding="4,5" ToolTip="Ctrl+F"/>
                     </Grid>
                     <Grid x:Name="FolderFilesView" Grid.Row="1">
                         <ListBox x:Name="Files" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
                                  KeyDown="MediaKeyDown" SelectionChanged="MediaSelectionChanged"
-                                 AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
-                        <TextBlock Text="Mở tệp MP3, MP4 hoặc chọn một thư mục." TextAlignment="Center" TextWrapping="Wrap"
+                                 AutomationProperties.Name="{local:UiString FolderMedia}"/>
+                        <TextBlock Text="{local:UiString OpenMediaHint}" TextAlignment="Center" TextWrapping="Wrap"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -87,22 +98,22 @@
                                 <ColumnDefinition Width="128"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,8,0">
-                                <Label Content="Tên tệp" Target="{Binding ElementName=SearchText}" Padding="0,0,0,4"/>
+                                <Label Content="{local:UiString FileName}" Target="{Binding ElementName=SearchText}" Padding="0,0,0,4"/>
                                 <TextBox x:Name="SearchText" TextChanged="SearchTextChanged"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <Label Content="Loại tệp" Target="{Binding ElementName=SearchType}" Padding="0,0,0,4"/>
+                                <Label Content="{local:UiString FileType}" Target="{Binding ElementName=SearchType}" Padding="0,0,0,4"/>
                                 <ComboBox x:Name="SearchType" SelectedIndex="0" SelectionChanged="SearchTypeChanged">
-                                    <ComboBoxItem Content="Tất cả"/>
-                                    <ComboBoxItem Content="Nhạc MP3" Tag="MP3"/>
-                                    <ComboBoxItem Content="Video MP4" Tag="MP4"/>
+                                    <ComboBoxItem Content="{local:UiString All}"/>
+                                    <ComboBoxItem Content="{local:UiString Mp3Music}" Tag="MP3"/>
+                                    <ComboBoxItem Content="{local:UiString Mp4Video}" Tag="MP4"/>
                                 </ComboBox>
                             </StackPanel>
                         </Grid>
                         <Grid>
                             <ListBox x:Name="SearchResults" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
                                      KeyDown="MediaKeyDown" SelectionChanged="MediaSelectionChanged"
-                                     AutomationProperties.Name="Kết quả tìm kiếm"/>
+                                     AutomationProperties.Name="{local:UiString SearchResults}"/>
                             <TextBlock x:Name="EmptySearch" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Margin="14" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"/>
@@ -125,8 +136,8 @@
                         </Grid>
                     </vlc:VideoView>
                     <StackPanel x:Name="PopoutPlaceholder" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="Đang phát trong cửa sổ nổi" Foreground="#F8F5FF" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                        <Button Content="Đưa video về" Style="{StaticResource Primary}" Click="ToggleVideoPopout" Margin="0"/>
+                        <TextBlock Text="{local:UiString PlayingInPopout}" Foreground="#F8F5FF" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <Button Content="{local:UiString ReturnVideo}" Style="{StaticResource Primary}" Click="ToggleVideoPopout" Margin="0"/>
                     </StackPanel>
                     <Grid x:Name="TrackCard" ClipToBounds="True">
                         <Grid.Background>
@@ -142,14 +153,14 @@
                                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,52"/>
                         <StackPanel Margin="26" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Image Source="Assets/Disc.png" Width="144" Height="144" RenderOptions.BitmapScalingMode="HighQuality"
-                                   AutomationProperties.Name="Đĩa than">
+                                   AutomationProperties.Name="{local:UiString Record}">
                                 <Image.Effect>
                                     <DropShadowEffect Color="#100A24" BlurRadius="26" ShadowDepth="9" Opacity="0.55"/>
                                 </Image.Effect>
                             </Image>
                             <TextBlock x:Name="TrackKind" Foreground="#D3BFFF" TextAlignment="Center" FontSize="13"
                                        FontWeight="SemiBold" Margin="0,10,0,0"/>
-                            <TextBlock x:Name="TrackTitle" Text="Chưa phát tệp" FontSize="27" FontWeight="SemiBold" Foreground="#FAF7FF"
+                            <TextBlock x:Name="TrackTitle" Text="{local:UiString NoTrack}" FontSize="27" FontWeight="SemiBold" Foreground="#FAF7FF"
                                        TextAlignment="Center" MaxWidth="480" MaxHeight="105" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,5,0,0"/>
                         </StackPanel>
@@ -178,7 +189,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <Slider x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsEnabled="False"
-                            IsMoveToPointEnabled="True" ValueChanged="SeekChanged" AutomationProperties.Name="Vị trí phát"
+                            IsMoveToPointEnabled="True" ValueChanged="SeekChanged" AutomationProperties.Name="{local:UiString PlaybackPosition}"
                             Thumb.DragStarted="SeekDragStarted" Thumb.DragCompleted="SeekDragCompleted"
                             MouseEnter="SeekHover" PreviewMouseMove="SeekHover" MouseLeave="SeekHoverEnded"/>
                     <Popup x:Name="SeekPreview" PlacementTarget="{Binding ElementName=Seek}" Placement="Relative"
@@ -190,26 +201,26 @@
                     </Popup>
                     <DockPanel Grid.Row="1" Margin="0,2,0,0" LastChildFill="False">
                         <Button DockPanel.Dock="Right" x:Name="FullscreenButton" Style="{StaticResource PlaybackButton}"
-                                Content="{StaticResource FullscreenIcon}" AutomationProperties.Name="Toàn màn hình" ToolTip="F11"
+                                Content="{StaticResource FullscreenIcon}" AutomationProperties.Name="{local:UiString Fullscreen}" ToolTip="F11"
                                 Margin="0" IsEnabled="False" Click="ToggleFullscreen"/>
                         <Button DockPanel.Dock="Right" x:Name="PopoutButton" Style="{StaticResource PlaybackButton}"
-                                Content="{StaticResource PopoutIcon}" AutomationProperties.Name="Mở cửa sổ video nổi"
-                                ToolTip="Mở cửa sổ video nổi" IsEnabled="False" Click="ToggleVideoPopout"/>
+                                Content="{StaticResource PopoutIcon}" AutomationProperties.Name="{local:UiString OpenPopout}"
+                                ToolTip="{local:UiString OpenPopout}" IsEnabled="False" Click="ToggleVideoPopout"/>
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                             <Button x:Name="PreviousButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource PreviousIcon}"
-                                    ToolTip="Bài trước" AutomationProperties.Name="Bài trước" Click="Previous"/>
+                                    ToolTip="{local:UiString Previous}" AutomationProperties.Name="{local:UiString Previous}" Click="Previous"/>
                             <Button x:Name="PlayButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource PlayIcon}"
-                                    ToolTip="Phát" AutomationProperties.Name="Phát" Click="TogglePlayback"/>
+                                    ToolTip="{local:UiString Play}" AutomationProperties.Name="{local:UiString Play}" Click="TogglePlayback"/>
                             <Button x:Name="NextButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource NextIcon}"
-                                    ToolTip="Bài sau" AutomationProperties.Name="Bài sau" Click="Next"/>
+                                    ToolTip="{local:UiString Next}" AutomationProperties.Name="{local:UiString Next}" Click="Next"/>
                             <ToggleButton x:Name="Shuffle" Style="{StaticResource ShuffleButton}" Content="{StaticResource ShuffleIcon}"
-                                          ToolTip="Ngẫu nhiên" AutomationProperties.Name="Ngẫu nhiên" Click="ShuffleChanged"/>
+                                          ToolTip="{local:UiString Shuffle}" AutomationProperties.Name="{local:UiString Shuffle}" Click="ShuffleChanged"/>
                             <Button x:Name="RepeatButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource RepeatIcon}"
-                                    ToolTip="Tắt lặp" AutomationProperties.Name="Tắt lặp" Click="ChangeRepeat"/>
+                                    ToolTip="{local:UiString RepeatOff}" AutomationProperties.Name="{local:UiString RepeatOff}" Click="ChangeRepeat"/>
                             <Button x:Name="VolumeButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource VolumeIcon}"
-                                    ToolTip="Tắt tiếng" AutomationProperties.Name="Tắt tiếng" Click="ToggleMute"/>
+                                    ToolTip="{local:UiString Mute}" AutomationProperties.Name="{local:UiString Mute}" Click="ToggleMute"/>
                             <Slider x:Name="Volume" Width="85" Minimum="0" Maximum="100" Value="80" ValueChanged="VolumeChanged"
-                                    IsMoveToPointEnabled="True" AutomationProperties.Name="Âm lượng" VerticalAlignment="Center"/>
+                                    IsMoveToPointEnabled="True" AutomationProperties.Name="{local:UiString Volume}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="VolumeText" Text="80%" Margin="8,0,12,0" VerticalAlignment="Center"
                                        FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource Muted}"/>
                             <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontFamily="Consolas" FontSize="13">
@@ -221,7 +232,7 @@
             </Border>
         </Grid>
         <StackPanel x:Name="StatusPanel" Grid.Row="3" Margin="3,9,3,0">
-            <TextBlock x:Name="Status" Text="Sẵn sàng" Foreground="{DynamicResource Muted}"
+            <TextBlock x:Name="Status" Text="{local:UiString Ready}" Foreground="{DynamicResource Muted}"
                        FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             <TextBlock x:Name="PlaybackError" Foreground="{DynamicResource Danger}" Background="{DynamicResource DangerSurface}"
                        Padding="8,4" Margin="0,5,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>

@@ -27,7 +27,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
                 probe is null ? "ffprobe.exe" : null
             }.OfType<string>());
             throw new FileNotFoundException(
-                $"Thiếu {missing}. Đặt công cụ trong thư mục ffmpeg cạnh ứng dụng, hoặc thêm vào PATH.");
+                UiText.Format("FfmpegMissing", missing));
         }
         return new MediaExporter(encoder, probe);
     }
@@ -43,7 +43,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
     public async Task<MediaInfo> ProbeAsync(string source, CancellationToken cancellationToken = default)
     {
         if (!File.Exists(source))
-            throw new FileNotFoundException("Tệp nguồn đã bị di chuyển, xóa hoặc không thể truy cập.", source);
+            throw new FileNotFoundException(UiText.Get("SourceMissing"), source);
         var output = await RunAsync(ffprobe,
         [
             "-v", "error", "-show_entries", "format=duration:stream=codec_type:stream_disposition=attached_pic",
@@ -55,7 +55,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
             !format.TryGetProperty("duration", out var duration) ||
             !double.TryParse(duration.GetString(), CultureInfo.InvariantCulture, out var seconds) ||
             !double.IsFinite(seconds) || seconds <= 0 || seconds >= TimeSpan.MaxValue.TotalSeconds)
-            throw new InvalidDataException("Không đọc được thời lượng tệp media.");
+            throw new InvalidDataException(UiText.Get("DurationReadError"));
 
         var video = false;
         var audio = false;
@@ -77,22 +77,22 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
         source = Path.GetFullPath(source);
         destination = Path.GetFullPath(destination);
         if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Chọn đường dẫn đích khác với tệp nguồn.");
+            throw new InvalidOperationException(UiText.Get("DestinationDiffers"));
         if (!Path.GetExtension(destination).Equals(format == ExportFormat.Video ? ".mp4" : ".mp3",
                 StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Phần mở rộng tệp đích phải khớp định dạng xuất.");
+            throw new InvalidOperationException(UiText.Get("InvalidDestinationExtension"));
         if (!overwrite && File.Exists(destination))
-            throw new IOException("Tệp đích đã tồn tại. Cần xác nhận trước khi ghi đè.");
+            throw new IOException(UiText.Get("DestinationExists"));
         if (!File.Exists(source))
-            throw new FileNotFoundException("Tệp nguồn đã bị di chuyển, xóa hoặc không thể truy cập.", source);
+            throw new FileNotFoundException(UiText.Get("SourceMissing"), source);
 
         using var sourceLock = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read);
         var info = await ProbeAsync(source, cancellationToken).ConfigureAwait(false);
         ValidateRange(start, end, info.Duration);
         if (format == ExportFormat.Audio && !info.HasAudio)
-            throw new InvalidDataException("Tệp nguồn không có luồng âm thanh để xuất MP3.");
+            throw new InvalidDataException(UiText.Get("ExportNoAudio"));
         if (format == ExportFormat.Video && !info.HasVideo)
-            throw new InvalidDataException("Tệp nguồn không có luồng hình ảnh để xuất MP4.");
+            throw new InvalidDataException(UiText.Get("ExportNoVideo"));
 
         var length = end - start;
         var extension = Path.GetExtension(destination);
@@ -122,7 +122,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
             }, cancellationToken).ConfigureAwait(false);
             var result = await ProbeAsync(temp, cancellationToken).ConfigureAwait(false);
             if (format == ExportFormat.Video ? !result.HasVideo : !result.HasAudio)
-                throw new InvalidDataException("Khoảng cắt không tạo được luồng media cần xuất.");
+                throw new InvalidDataException(UiText.Get("ExportNoStreams"));
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(temp, destination, overwrite);
         }
@@ -135,7 +135,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
     public static void ValidateRange(TimeSpan start, TimeSpan end, TimeSpan duration)
     {
         if (start < TimeSpan.Zero || end <= start || end > duration)
-            throw new ArgumentException("Mốc bắt đầu phải từ 0, nhỏ hơn mốc kết thúc và nằm trong thời lượng tệp.");
+            throw new ArgumentException(UiText.Get("ExportRangeInvalid"));
     }
 
     private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.#######", CultureInfo.InvariantCulture);
@@ -156,7 +156,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
         foreach (var argument in arguments)
             settings.ArgumentList.Add(argument);
 
-        using var process = Process.Start(settings) ?? throw new IOException("Không khởi động được công cụ xử lý media.");
+        using var process = Process.Start(settings) ?? throw new IOException(UiText.Get("MediaToolStartError"));
         using var registration = cancellationToken.Register(() =>
         {
             try { process.Kill(entireProcessTree: true); }
@@ -172,7 +172,7 @@ public sealed class MediaExporter(string ffmpeg, string ffprobe)
             var message = (await errors.ConfigureAwait(false)).Trim();
             if (message.Length > 1500)
                 message = message[..1500];
-            throw new IOException($"{Path.GetFileName(executable)} gặp lỗi ({process.ExitCode}). {message}");
+            throw new IOException(UiText.Format("MediaToolError", Path.GetFileName(executable), process.ExitCode, message));
         }
         return await output.ConfigureAwait(false);
     }

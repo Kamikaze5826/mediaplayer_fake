@@ -31,12 +31,12 @@ public partial class ExportWindow : Window
         if (_initial is not null)
             await LoadSourceAsync(_initial);
         else
-            Status.Text = "Chọn tệp MP3 hoặc MP4 để đặt mốc cắt.";
+            Status.Text = UiText.Get("ChooseSourceHint");
     }
 
     private async void Browse(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFileDialog { Title = "Chọn tệp nguồn", Filter = "MP3 và MP4|*.mp3;*.mp4" };
+        var picker = new OpenFileDialog { Title = UiText.Get("ChooseSource"), Filter = UiText.Get("SourceFilter") };
         if (picker.ShowDialog(this) == true)
             await LoadSourceAsync(picker.FileName);
     }
@@ -53,17 +53,17 @@ public partial class ExportWindow : Window
         Format.ItemsSource = null;
         Format.IsEnabled = ExportButton.IsEnabled = false;
         ProgressBar.Value = 0;
-        Status.Text = "Đang đọc thông tin tệp…";
+        Status.Text = UiText.Get("ReadingSource");
         try
         {
             var info = await _exporter.ProbeAsync(source, probe.Token);
             probe.Token.ThrowIfCancellationRequested();
             _info = info;
-            SourceLength.Text = $"Thời lượng nguồn: {MediaTime.Format(info.Duration, true)}";
+            SourceLength.Text = UiText.Format("SourceDuration", MediaTime.Format(info.Duration, true));
             var videoFile = Path.GetExtension(source).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
             Format.ItemsSource = videoFile
-                ? new[] { new FormatOption(ExportFormat.Video, "Cắt MP4 (chính xác)"), new FormatOption(ExportFormat.Audio, "Tách âm thanh thành MP3") }
-                : new[] { new FormatOption(ExportFormat.Audio, "Cắt MP3") };
+                ? new[] { new FormatOption(ExportFormat.Video, UiText.Get("TrimMp4")), new FormatOption(ExportFormat.Audio, UiText.Get("ExtractMp3")) }
+                : new[] { new FormatOption(ExportFormat.Audio, UiText.Get("TrimMp3")) };
             Format.IsEnabled = true;
             Start.Text = "00:00:00.000";
             End.Text = MediaTime.Format(info.Duration, true);
@@ -73,7 +73,7 @@ public partial class ExportWindow : Window
         catch (Exception ex)
         {
             if (!probe.IsCancellationRequested)
-                Status.Text = $"Không đọc được tệp nguồn: {ex.Message}";
+                Status.Text = UiText.Format("SourceReadError", ex.Message);
         }
         finally
         {
@@ -90,7 +90,7 @@ public partial class ExportWindow : Window
         if (_currentTime(Source.Text) is { } time && _info is not null)
             box.Text = MediaTime.Format(time <= _info.Duration ? time : _info.Duration, true);
         else
-            Status.Text = "Chỉ lấy được vị trí phát khi tệp nguồn đang phát hoặc đang tạm dừng.";
+            Status.Text = UiText.Get("PlaybackPositionUnavailable");
     }
 
     private void RangeChanged(object sender, TextChangedEventArgs e) => UpdateRange();
@@ -108,20 +108,20 @@ public partial class ExportWindow : Window
         if (ExportButton is null || _info is null)
         {
             if (ClipLength is not null)
-                ClipLength.Text = "Độ dài đoạn: —";
+                ClipLength.Text = UiText.Get("EmptyClipDuration");
             return;
         }
         var valid = TryGetRange(out var start, out var end);
-        ClipLength.Text = valid ? $"Độ dài đoạn: {MediaTime.Format(end - start, true)}" : "Độ dài đoạn: —";
+        ClipLength.Text = valid ? UiText.Format("ClipDuration", MediaTime.Format(end - start, true)) : UiText.Get("EmptyClipDuration");
         var option = Format.SelectedItem as FormatOption;
         var issue = option?.Value switch
         {
-            ExportFormat.Audio when !_info.HasAudio => "Tệp nguồn không có luồng âm thanh.",
-            ExportFormat.Video when !_info.HasVideo => "Tệp nguồn không có luồng hình ảnh.",
+            ExportFormat.Audio when !_info.HasAudio => UiText.Get("SourceNoAudio"),
+            ExportFormat.Video when !_info.HasVideo => UiText.Get("SourceNoVideo"),
             _ => null
         };
         ExportButton.IsEnabled = valid && option is not null && issue is null && _job is null;
-        Status.Text = issue ?? (valid ? "" : "Mốc bắt đầu phải nhỏ hơn mốc kết thúc và nằm trong thời lượng tệp.");
+        Status.Text = issue ?? (valid ? "" : UiText.Get("TrimRangeInvalid"));
     }
 
     private async void Export(object sender, RoutedEventArgs e)
@@ -131,7 +131,7 @@ public partial class ExportWindow : Window
         var extension = option.Value == ExportFormat.Video ? ".mp4" : ".mp3";
         var picker = new SaveFileDialog
         {
-            Title = "Lưu tệp đã xuất",
+            Title = UiText.Get("SaveExport"),
             Filter = $"{extension[1..].ToUpperInvariant()}|*{extension}",
             DefaultExt = extension,
             FileName = Path.GetFileNameWithoutExtension(Source.Text) + "-cat" + extension,
@@ -142,11 +142,11 @@ public partial class ExportWindow : Window
             return;
         if (Path.GetFullPath(Source.Text).Equals(Path.GetFullPath(picker.FileName), StringComparison.OrdinalIgnoreCase))
         {
-            Status.Text = "Chọn đường dẫn đích khác với tệp nguồn.";
+            Status.Text = UiText.Get("DestinationDiffers");
             return;
         }
         var overwrite = File.Exists(picker.FileName);
-        if (overwrite && MessageBox.Show(this, $"Ghi đè tệp “{Path.GetFileName(picker.FileName)}”?", "Xác nhận ghi đè",
+        if (overwrite && MessageBox.Show(this, UiText.Format("OverwritePrompt", Path.GetFileName(picker.FileName)), UiText.Get("ConfirmOverwrite"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
@@ -155,13 +155,13 @@ public partial class ExportWindow : Window
         Inputs.IsEnabled = ExportButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
         ProgressBar.Value = 0;
-        Status.Text = "Đang xuất…";
+        Status.Text = UiText.Get("Exporting");
         var progress = new Progress<double>(value =>
         {
             if (_job == job && !job.IsCancellationRequested)
             {
                 ProgressBar.Value = value;
-                Status.Text = $"Đang xuất… {value:0}%";
+                Status.Text = UiText.Format("ExportProgress", value);
             }
         });
 
@@ -170,10 +170,10 @@ public partial class ExportWindow : Window
         {
             await _exporter.ExportAsync(Source.Text, picker.FileName, option.Value, start, end, overwrite, progress, job.Token);
             ProgressBar.Value = 100;
-            result = $"Đã lưu: {picker.FileName}";
+            result = UiText.Format("ExportSaved", picker.FileName);
         }
-        catch (OperationCanceledException) { result = "Đã hủy xuất."; }
-        catch (Exception ex) { result = $"Xuất thất bại: {ex.Message}"; }
+        catch (OperationCanceledException) { result = UiText.Get("ExportCanceled"); }
+        catch (Exception ex) { result = UiText.Format("ExportFailed", ex.Message); }
         _job = null;
         Inputs.IsEnabled = true;
         CancelButton.IsEnabled = false;
@@ -189,7 +189,7 @@ public partial class ExportWindow : Window
     private void RequestCancel()
     {
         CancelButton.IsEnabled = false;
-        Status.Text = "Đang hủy xuất và dọn tệp tạm…";
+        Status.Text = UiText.Get("CancelingExport");
         _job?.Cancel();
     }
 

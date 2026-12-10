@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="OfflineMedia" xml:space="preserve"><value>Nhạc và video offline</value></data>
+  <data name="Theme" xml:space="preserve"><value>Giao diện</value></data>
+  <data name="ThemeOptions" xml:space="preserve"><value>Giao diện sáng hoặc tối</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Sáng</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Tối</value></data>
+  <data name="Export" xml:space="preserve"><value>Cắt và xuất</value></data>
+  <data name="ExportMenu" xml:space="preserve"><value>Cắt và xuất…</value></data>
+  <data name="OpenFile" xml:space="preserve"><value>Mở tệp…</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Mở thư mục…</value></data>
+  <data name="FolderFiles" xml:space="preserve"><value>Tệp trong thư mục</value></data>
+  <data name="Playlist" xml:space="preserve"><value>Playlist</value></data>
+  <data name="Search" xml:space="preserve"><value>Tìm kiếm</value></data>
+  <data name="FolderMedia" xml:space="preserve"><value>Tệp MP3 và MP4 trong thư mục</value></data>
+  <data name="OpenMediaHint" xml:space="preserve"><value>Mở tệp MP3, MP4 hoặc chọn một thư mục.</value></data>
+  <data name="FileName" xml:space="preserve"><value>Tên tệp</value></data>
+  <data name="FileType" xml:space="preserve"><value>Loại tệp</value></data>
+  <data name="All" xml:space="preserve"><value>Tất cả</value></data>
+  <data name="Mp3Music" xml:space="preserve"><value>Nhạc MP3</value></data>
+  <data name="Mp4Video" xml:space="preserve"><value>Video MP4</value></data>
+  <data name="SearchResults" xml:space="preserve"><value>Kết quả tìm kiếm</value></data>
+  <data name="PlayingInPopout" xml:space="preserve"><value>Đang phát trong cửa sổ nổi</value></data>
+  <data name="ReturnVideo" xml:space="preserve"><value>Đưa video về</value></data>
+  <data name="Record" xml:space="preserve"><value>Đĩa than</value></data>
+  <data name="NoTrack" xml:space="preserve"><value>Chưa phát tệp</value></data>
+  <data name="PlaybackPosition" xml:space="preserve"><value>Vị trí phát</value></data>
+  <data name="Fullscreen" xml:space="preserve"><value>Toàn màn hình</value></data>
+  <data name="OpenPopout" xml:space="preserve"><value>Mở cửa sổ video nổi</value></data>
+  <data name="Previous" xml:space="preserve"><value>Bài trước</value></data>
+  <data name="Play" xml:space="preserve"><value>Phát</value></data>
+  <data name="Next" xml:space="preserve"><value>Bài sau</value></data>
+  <data name="Shuffle" xml:space="preserve"><value>Ngẫu nhiên</value></data>
+  <data name="RepeatOff" xml:space="preserve"><value>Tắt lặp</value></data>
+  <data name="Mute" xml:space="preserve"><value>Tắt tiếng</value></data>
+  <data name="Volume" xml:space="preserve"><value>Âm lượng</value></data>
+  <data name="Ready" xml:space="preserve"><value>Sẵn sàng</value></data>
+  <data name="CreatePlaylistMenu" xml:space="preserve"><value>Tạo playlist…</value></data>
+  <data name="SavedPlaylists" xml:space="preserve"><value>Playlist đã lưu</value></data>
+  <data name="NoPlaylists" xml:space="preserve"><value>Chưa có playlist.</value></data>
+  <data name="BackToPlaylists" xml:space="preserve"><value>Về danh sách playlist</value></data>
+  <data name="AddFilesMenu" xml:space="preserve"><value>+ Thêm tệp…</value></data>
+  <data name="RenameMenu" xml:space="preserve"><value>Đổi tên…</value></data>
+  <data name="DeleteMenu" xml:space="preserve"><value>Xóa…</value></data>
+  <data name="DeletePlaylist" xml:space="preserve"><value>Xóa playlist</value></data>
+  <data name="RemoveFile" xml:space="preserve"><value>Bỏ tệp</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Lên</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Xuống</value></data>
+  <data name="PlaylistFiles" xml:space="preserve"><value>Tệp trong playlist</value></data>
+  <data name="AddPlaylistMediaHint" xml:space="preserve"><value>Thêm tệp MP3 hoặc MP4 vào playlist này.</value></data>
+  <data name="PlaylistName" xml:space="preserve"><value>Tên playlist</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Hủy</value></data>
+  <data name="Save" xml:space="preserve"><value>Lưu</value></data>
+  <data name="ExportTitle" xml:space="preserve"><value>Cắt và xuất tệp</value></data>
+  <data name="SourceFile" xml:space="preserve"><value>Tệp nguồn</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Chọn tệp…</value></data>
+  <data name="ExportFormat" xml:space="preserve"><value>Định dạng xuất</value></data>
+  <data name="TrimRange" xml:space="preserve"><value>Đoạn cần cắt</value></data>
+  <data name="TimeInputHint" xml:space="preserve"><value>Nhập giây, mm:ss hoặc hh:mm:ss.fff.</value></data>
+  <data name="Start" xml:space="preserve"><value>Bắt đầu</value></data>
+  <data name="End" xml:space="preserve"><value>Kết thúc</value></data>
+  <data name="UsePlaybackPosition" xml:space="preserve"><value>Lấy vị trí phát</value></data>
+  <data name="UseStartPosition" xml:space="preserve"><value>Lấy vị trí phát làm mốc bắt đầu</value></data>
+  <data name="UseEndPosition" xml:space="preserve"><value>Lấy vị trí phát làm mốc kết thúc</value></data>
+  <data name="EmptyClipDuration" xml:space="preserve"><value>Độ dài đoạn: —</value></data>
+  <data name="Close" xml:space="preserve"><value>Đóng</value></data>
+  <data name="CancelExport" xml:space="preserve"><value>Hủy xuất</value></data>
+  <data name="ChooseExportDestination" xml:space="preserve"><value>Chọn nơi lưu và xuất…</value></data>
+  <data name="PopoutTitle" xml:space="preserve"><value>MP34 · Video nổi</value></data>
+  <data name="Language" xml:space="preserve"><value>Ngôn ngữ</value></data>
+  <data name="LanguageChanged" xml:space="preserve"><value>Đã lưu ngôn ngữ. Mở lại MP34 để áp dụng.</value></data>
+  <data name="LanguageSaveError" xml:space="preserve"><value>Không lưu được ngôn ngữ: {0}</value></data>
+  <data name="ThemeSaveError" xml:space="preserve"><value>Không lưu được giao diện cho lần mở sau: {0}</value></data>
+  <data name="VlcStartupError" xml:space="preserve"><value>Không khởi động được LibVLC: {0}</value></data>
+  <data name="LastPlayed" xml:space="preserve"><value>Phát lần gần nhất</value></data>
+  <data name="ResumeReady" xml:space="preserve"><value>Sẵn sàng phát tiếp · {0}</value></data>
+  <data name="SessionSaveError" xml:space="preserve"><value>Không lưu được phiên phát MP34: {0}</value></data>
+  <data name="ChooseMediaFile" xml:space="preserve"><value>Chọn tệp MP3 hoặc MP4</value></data>
+  <data name="MediaFilter" xml:space="preserve"><value>Tệp MP3 và MP4|*.mp3;*.mp4|Tất cả tệp|*.*</value></data>
+  <data name="OpenMediaError" xml:space="preserve"><value>Không tìm thấy tệp MP3 hoặc MP4 có thể mở: {0}</value></data>
+  <data name="OpenFileList" xml:space="preserve"><value>Tệp đang mở</value></data>
+  <data name="ChooseMediaFolder" xml:space="preserve"><value>Chọn thư mục chứa MP3 và MP4</value></data>
+  <data name="ScanningFolder" xml:space="preserve"><value>Đang quét thư mục…</value></data>
+  <data name="EmptyFolder" xml:space="preserve"><value>Thư mục không có tệp MP3 hoặc MP4.</value></data>
+  <data name="FolderCount" xml:space="preserve"><value>{0} tệp trong {1}</value></data>
+  <data name="FolderScanFailed" xml:space="preserve"><value>Quét thư mục thất bại.</value></data>
+  <data name="FolderOpenError" xml:space="preserve"><value>Không mở được thư mục: {0}</value></data>
+  <data name="PlaylistLoadError" xml:space="preserve"><value>Không tải được playlist: {0}</value></data>
+  <data name="SearchEmptyLibrary" xml:space="preserve"><value>Mở tệp, chọn thư mục hoặc thêm tệp vào playlist để tìm kiếm.</value></data>
+  <data name="SearchNoResults" xml:space="preserve"><value>Không tìm thấy tệp phù hợp.</value></data>
+  <data name="Paused" xml:space="preserve"><value>Tạm dừng</value></data>
+  <data name="PlaybackPaused" xml:space="preserve"><value>Đang tạm dừng</value></data>
+  <data name="Playing" xml:space="preserve"><value>Đang phát</value></data>
+  <data name="ReturnToMain" xml:space="preserve"><value>Đưa video về cửa sổ chính</value></data>
+  <data name="ExitFullscreen" xml:space="preserve"><value>Thoát toàn màn hình</value></data>
+  <data name="ExitFullscreenShortcut" xml:space="preserve"><value>Esc hoặc F11</value></data>
+  <data name="RepeatAll" xml:space="preserve"><value>Lặp danh sách</value></data>
+  <data name="RepeatOne" xml:space="preserve"><value>Lặp một bài</value></data>
+  <data name="PlaybackError" xml:space="preserve"><value>Không phát được “{0}”: {1}</value></data>
+  <data name="PlaybackMissing" xml:space="preserve"><value>Không tìm thấy “{0}”. Tệp có thể đã bị di chuyển hoặc xóa.</value></data>
+  <data name="NoPlayableFiles" xml:space="preserve"><value>Không còn tệp có thể phát theo hướng này.</value></data>
+  <data name="EndOfList" xml:space="preserve"><value>Đã hết danh sách phát.</value></data>
+  <data name="VlcOpenError" xml:space="preserve"><value>LibVLC không mở được tệp.</value></data>
+  <data name="PlaybackUnreadable" xml:space="preserve"><value>Không phát được “{0}”. Tệp có thể hỏng hoặc không còn truy cập được.</value></data>
+  <data name="Unmute" xml:space="preserve"><value>Bật tiếng</value></data>
+  <data name="VolumeFeedback" xml:space="preserve"><value>Âm lượng {0}%</value></data>
+  <data name="ChooseDriveFolderFile" xml:space="preserve"><value>Chọn ổ đĩa, thư mục hoặc tệp MP3 / MP4.</value></data>
+  <data name="FileAssociationError" xml:space="preserve"><value>Không đăng ký được mục Open with cho MP34: {0}</value></data>
+  <data name="ChooseSourceHint" xml:space="preserve"><value>Chọn tệp MP3 hoặc MP4 để đặt mốc cắt.</value></data>
+  <data name="ChooseSource" xml:space="preserve"><value>Chọn tệp nguồn</value></data>
+  <data name="SourceFilter" xml:space="preserve"><value>MP3 và MP4|*.mp3;*.mp4</value></data>
+  <data name="ReadingSource" xml:space="preserve"><value>Đang đọc thông tin tệp…</value></data>
+  <data name="SourceDuration" xml:space="preserve"><value>Thời lượng nguồn: {0}</value></data>
+  <data name="TrimMp4" xml:space="preserve"><value>Cắt MP4 (chính xác)</value></data>
+  <data name="ExtractMp3" xml:space="preserve"><value>Tách âm thanh thành MP3</value></data>
+  <data name="TrimMp3" xml:space="preserve"><value>Cắt MP3</value></data>
+  <data name="SourceReadError" xml:space="preserve"><value>Không đọc được tệp nguồn: {0}</value></data>
+  <data name="PlaybackPositionUnavailable" xml:space="preserve"><value>Chỉ lấy được vị trí phát khi tệp nguồn đang phát hoặc đang tạm dừng.</value></data>
+  <data name="ClipDuration" xml:space="preserve"><value>Độ dài đoạn: {0}</value></data>
+  <data name="SourceNoAudio" xml:space="preserve"><value>Tệp nguồn không có luồng âm thanh.</value></data>
+  <data name="SourceNoVideo" xml:space="preserve"><value>Tệp nguồn không có luồng hình ảnh.</value></data>
+  <data name="TrimRangeInvalid" xml:space="preserve"><value>Mốc bắt đầu phải nhỏ hơn mốc kết thúc và nằm trong thời lượng tệp.</value></data>
+  <data name="SaveExport" xml:space="preserve"><value>Lưu tệp đã xuất</value></data>
+  <data name="DestinationDiffers" xml:space="preserve"><value>Chọn đường dẫn đích khác với tệp nguồn.</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>Ghi đè tệp “{0}”?</value></data>
+  <data name="ConfirmOverwrite" xml:space="preserve"><value>Xác nhận ghi đè</value></data>
+  <data name="Exporting" xml:space="preserve"><value>Đang xuất…</value></data>
+  <data name="ExportProgress" xml:space="preserve"><value>Đang xuất… {0:0}%</value></data>
+  <data name="ExportSaved" xml:space="preserve"><value>Đã lưu: {0}</value></data>
+  <data name="ExportCanceled" xml:space="preserve"><value>Đã hủy xuất.</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Xuất thất bại: {0}</value></data>
+  <data name="CancelingExport" xml:space="preserve"><value>Đang hủy xuất và dọn tệp tạm…</value></data>
+  <data name="PlaylistDataEmpty" xml:space="preserve"><value>Dữ liệu playlist trống.</value></data>
+  <data name="PlaylistDataInvalid" xml:space="preserve"><value>Nội dung playlist không hợp lệ.</value></data>
+  <data name="CreatePlaylist" xml:space="preserve"><value>Tạo playlist</value></data>
+  <data name="RenamePlaylist" xml:space="preserve"><value>Đổi tên playlist</value></data>
+  <data name="DeletePlaylistPrompt" xml:space="preserve"><value>Xóa playlist “{0}”?</value></data>
+  <data name="AddFilesToPlaylist" xml:space="preserve"><value>Thêm tệp vào playlist</value></data>
+  <data name="PlaylistSaveError" xml:space="preserve"><value>Không lưu được playlist: {0}</value></data>
+  <data name="PlaylistNameRequired" xml:space="preserve"><value>Nhập tên playlist.</value></data>
+  <data name="PlaylistNameExists" xml:space="preserve"><value>Tên playlist đã tồn tại.</value></data>
+  <data name="FfmpegMissing" xml:space="preserve"><value>Thiếu {0}. Đặt công cụ trong thư mục ffmpeg cạnh ứng dụng, hoặc thêm vào PATH.</value></data>
+  <data name="SourceMissing" xml:space="preserve"><value>Tệp nguồn đã bị di chuyển, xóa hoặc không thể truy cập.</value></data>
+  <data name="DurationReadError" xml:space="preserve"><value>Không đọc được thời lượng tệp media.</value></data>
+  <data name="InvalidDestinationExtension" xml:space="preserve"><value>Phần mở rộng tệp đích phải khớp định dạng xuất.</value></data>
+  <data name="DestinationExists" xml:space="preserve"><value>Tệp đích đã tồn tại. Cần xác nhận trước khi ghi đè.</value></data>
+  <data name="ExportNoAudio" xml:space="preserve"><value>Tệp nguồn không có luồng âm thanh để xuất MP3.</value></data>
+  <data name="ExportNoVideo" xml:space="preserve"><value>Tệp nguồn không có luồng hình ảnh để xuất MP4.</value></data>
+  <data name="ExportNoStreams" xml:space="preserve"><value>Khoảng cắt không tạo được luồng media cần xuất.</value></data>
+  <data name="ExportRangeInvalid" xml:space="preserve"><value>Mốc bắt đầu phải từ 0, nhỏ hơn mốc kết thúc và nằm trong thời lượng tệp.</value></data>
+  <data name="MediaToolStartError" xml:space="preserve"><value>Không khởi động được công cụ xử lý media.</value></data>
+  <data name="MediaToolError" xml:space="preserve"><value>{0} gặp lỗi ({1}). {2}</value></data>
+</root>

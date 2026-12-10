@@ -25,7 +25,7 @@ internal static class FileOrFolderPicker
                 Owner = owner,
                 Root = root,
                 DisplayName = displayName,
-                Prompt = "Chọn ổ đĩa, thư mục hoặc tệp MP3 / MP4.",
+                Prompt = UiText.Get("ChooseDriveFolderFile"),
                 Flags = EditBox | Resizable | HideNewFolderButton | IncludeFiles
             };
             selected = SHBrowseForFolderW(ref info);

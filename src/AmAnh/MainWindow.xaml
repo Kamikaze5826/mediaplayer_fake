@@ -114,11 +114,11 @@
                 <Grid>
                     <vlc:VideoView x:Name="Video" Visibility="Collapsed">
                         <!-- A nonzero alpha keeps the foreground window responsive to mouse movement. -->
-                        <Grid x:Name="FullscreenOverlay" Background="#01000000" Visibility="Collapsed"
+                        <Grid x:Name="FullscreenOverlay" Background="#01000000"
                               Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
-                              PreviewKeyDown="WindowKeyDown" PreviewMouseMove="FullscreenMouseActivity"
-                              PreviewMouseDown="FullscreenMouseActivity" PreviewMouseUp="FullscreenMouseActivity"
-                              PreviewMouseWheel="FullscreenMouseActivity">
+                              PreviewKeyDown="WindowKeyDown" MouseEnter="VideoMouseActivity" MouseLeave="VideoMouseLeave"
+                              PreviewMouseMove="VideoMouseActivity" PreviewMouseDown="VideoMouseActivity"
+                              PreviewMouseUp="VideoMouseActivity" PreviewMouseWheel="VideoMouseActivity" MouseLeftButtonUp="VideoClick">
                             <Grid.Resources>
                                 <ResourceDictionary Source="Themes/Dark.xaml"/>
                             </Grid.Resources>
@@ -149,6 +149,18 @@
                                        TextAlignment="Center" MaxWidth="480" MaxHeight="105" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,5,0,0"/>
                         </StackPanel>
+                        <Border x:Name="PlaybackFeedback" Style="{StaticResource PlaybackBadge}" Opacity="0"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16,11">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="22" Height="22" Margin="0,0,9,0">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="FeedbackIcon" Fill="#F8F5FF"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="FeedbackText" Foreground="#F8F5FF" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" FontSize="16"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
                 </Grid>
             </Border>
@@ -163,7 +175,15 @@
                     </Grid.RowDefinitions>
                     <Slider x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsEnabled="False"
                             IsMoveToPointEnabled="True" ValueChanged="SeekChanged" AutomationProperties.Name="Vị trí phát"
-                            PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd" LostMouseCapture="SeekCaptureLost"/>
+                            Thumb.DragStarted="SeekDragStarted" Thumb.DragCompleted="SeekDragCompleted"
+                            MouseEnter="SeekHover" PreviewMouseMove="SeekHover" MouseLeave="SeekHoverEnded"/>
+                    <Popup x:Name="SeekPreview" PlacementTarget="{Binding ElementName=Seek}" Placement="Relative"
+                           VerticalOffset="-32" AllowsTransparency="True" IsHitTestVisible="False" Focusable="False">
+                        <Border x:Name="SeekPreviewBadge" Style="{StaticResource PlaybackBadge}" Width="78" Height="28">
+                            <TextBlock x:Name="SeekPreviewTime" Foreground="#F8F5FF" FontFamily="Consolas" FontSize="14"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Popup>
                     <DockPanel Grid.Row="1" Margin="0,2,0,0" LastChildFill="False">
                         <Button DockPanel.Dock="Right" x:Name="FullscreenButton" Style="{StaticResource PlaybackButton}"
                                 Content="{StaticResource FullscreenIcon}" AutomationProperties.Name="Toàn màn hình" ToolTip="F11"

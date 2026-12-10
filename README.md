@@ -20,6 +20,8 @@ MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau m�
 
 Bấm biểu tượng hai mũi tên vòng cạnh nút **Ngẫu nhiên** để đổi chế độ **Tắt lặp → Lặp danh sách → Lặp một bài**. Biểu tượng đổi màu khi bật lặp và hiện số **1** khi lặp bài đang phát.
 
+Rê chuột trên thanh tua để xem mốc thời gian, rồi bấm hoặc kéo nút trượt để chuyển đến mốc muốn phát. Khi tua hoặc chỉnh âm lượng, vị trí hoặc mức âm lượng mới hiện trong chốc lát. Bấm vào vùng hình video để tạm dừng hoặc phát tiếp. Con trỏ tự ẩn sau 2 giây đứng yên trên video và hiện lại khi di chuột.
+
 ## Phím tắt
 
 | Phím | Thao tác |

@@ -268,11 +268,24 @@ internal static class Program
                 await WaitFor(() => seek.IsEnabled, "Bật thanh tua trên tệp có thể tua");
                 var rail = (System.Windows.Controls.Primitives.Track)seek.Template.FindName("PART_Track", seek);
                 Check(rail.Maximum == seek.Maximum, "Thanh tua mới dùng đúng giới hạn thời gian");
+                var preview = (System.Windows.Controls.Primitives.Popup)window.FindName("SeekPreview");
+                var previewTime = (TextBlock)window.FindName("SeekPreviewTime");
+                var feedback = (Border)window.FindName("PlaybackFeedback");
+                var feedbackText = (TextBlock)window.FindName("FeedbackText");
+                var timeBeforeHover = player.Time;
+                var expectedPreview = MediaTime.Format(TimeSpan.FromSeconds(rail.ValueFromPoint(Mouse.GetPosition(rail))));
+                seek.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
+                Check(preview.IsOpen && preview.PlacementTarget == seek && previewTime.Text == expectedPreview &&
+                      player.Time == timeBeforeHover, "Rê chuột hiện mốc trên thanh tua và giữ vị trí đang phát");
+                seek.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
+                Check(!preview.IsOpen, "Rời thanh tua ẩn mốc xem trước");
                 seek.Value = 1.30;
                 await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Tua đến mốc 1,30 giây");
+                await WaitFor(() => feedback.Opacity > 0 && feedbackText.Text == "00:00:01", "Hiện phản hồi khi tua bằng thanh");
                 PressKey(Key.Left);
                 await WaitFor(() => Math.Abs(player.Time) <= 120 && seek.Value <= .12,
                     "Mũi tên trái tua về đầu tệp và cập nhật thanh tua");
+                Check(feedbackText.Text == "00:00:00", "Tua bằng phím hiện mốc mới");
                 seek.Value = 1.30;
                 await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Khôi phục vị trí phát sau khi tua bằng phím");
                 PressKey(Key.Space);
@@ -281,6 +294,7 @@ internal static class Program
                 volume.Value = 35;
                 PressKey(Key.Up);
                 Check(volume.Value == 40, "Mũi tên lên tăng âm lượng 5 điểm phần trăm");
+                Check(feedbackText.Text == "Âm lượng 40%", "Hiện mức âm lượng mới khi chỉnh bằng phím");
                 PressKey(Key.Down);
                 await WaitFor(() => volume.Value == 35 && Math.Abs(player.Volume - 35) <= 2,
                     "Mũi tên xuống giảm âm lượng 5 điểm phần trăm");
@@ -293,12 +307,23 @@ internal static class Program
                 theme.SelectedIndex = 0;
                 Check(player.VoutCount > 0 && list.SelectedIndex == 1, "Đổi giao diện khi đang phát không ngắt video");
                 theme.SelectedIndex = 1;
-                Invoke(window, "PlayButton");
+                var overlay = (Grid)window.FindName("FullscreenOverlay");
+                await WaitFor(() => overlay.IsVisible && overlay.Children.Contains(feedback), "Hiện lớp điều khiển và phản hồi trên video ở cửa sổ thường");
+                ClickVideo();
+                await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Bấm vào video để tạm dừng");
+                ClickVideo();
+                await WaitFor(() => player.IsPlaying, "Bấm lại vào video để phát tiếp");
+                ClickVideo();
                 await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng MP4 để kiểm tra toàn màn hình");
+                var cursorIdle = Stopwatch.StartNew();
+                MoveOverVideo();
+                await WaitFor(() => overlay.Cursor == Cursors.None, "Tự ẩn con trỏ trên video trong cửa sổ thường");
+                Check(cursorIdle.Elapsed >= TimeSpan.FromSeconds(1.95), "Con trỏ chỉ ẩn sau khoảng hai giây");
+                MoveOverVideo();
+                Check(overlay.Cursor != Cursors.None, "Di chuột hiện lại con trỏ");
                 var pausedTime = player.Time;
                 Invoke(window, "FullscreenButton");
                 var controls = (Border)window.FindName("PlaybackControls");
-                var overlay = (Grid)window.FindName("FullscreenOverlay");
                 var windowedControls = (Grid)window.FindName("WindowedControls");
                 await WaitFor(() => overlay.Children.Contains(controls) && controls.IsVisible, "Hiện cùng thanh điều khiển trong video");
                 Check(ReferenceEquals(fullscreen.Content, window.FindResource("ExitFullscreenIcon")), "Dùng biểu tượng thoát toàn màn hình");
@@ -314,10 +339,13 @@ internal static class Program
                     "Vào toàn màn hình giữ vị trí và đầu ra video");
                 await WaitFor(() => !controls.IsVisible, "Tự ẩn thanh điều khiển khi chuột đứng yên");
                 var idle = Stopwatch.StartNew();
-                overlay.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.PreviewMouseMoveEvent });
-                Check(controls.IsVisible, "Di chuột hiện lại thanh điều khiển");
-                await WaitFor(() => !controls.IsVisible, "Ẩn lại thanh điều khiển sau khi hiện");
+                MoveOverVideo();
+                Check(controls.IsVisible && overlay.Cursor != Cursors.None, "Di chuột hiện lại thanh điều khiển và con trỏ");
+                await WaitFor(() => !controls.IsVisible && overlay.Cursor == Cursors.None,
+                    "Ẩn lại thanh điều khiển và con trỏ sau khi hiện");
                 Check(idle.Elapsed >= TimeSpan.FromSeconds(1.95), "Giữ thanh điều khiển khoảng hai giây khi chuột đứng yên");
+                overlay.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseLeaveEvent });
+                Check(overlay.Cursor != Cursors.None, "Rời vùng video khôi phục con trỏ");
                 PressKey(Key.Escape);
                 Check(window.WindowState == WindowState.Normal && windowedControls.Children.Contains(controls) && controls.IsVisible,
                     "Esc khôi phục cửa sổ khi thanh điều khiển đang ẩn");
@@ -397,6 +425,10 @@ internal static class Program
 
                 void PressKey(Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
                     PresentationSource.FromVisual(window), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                void ClickVideo() => overlay.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.MouseUpEvent });
+                void MoveOverVideo() => overlay.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                    { RoutedEvent = Mouse.PreviewMouseMoveEvent });
             }
             finally { window.Close(); }
 

@@ -5,11 +5,14 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
 using Microsoft.Win32;
+using Geometry = System.Windows.Media.Geometry;
 
 namespace AmAnh;
 
@@ -27,6 +30,7 @@ public partial class MainWindow : Window
     private readonly PlaybackQueue _queue = new();
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _fullscreenControlsTimer;
+    private readonly DispatcherTimer _videoCursorTimer;
     private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _scan;
     private LibraryView _libraryView;
@@ -71,6 +75,8 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => UpdatePlayer();
         _fullscreenControlsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _fullscreenControlsTimer.Tick += HideFullscreenControls;
+        _videoCursorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _videoCursorTimer.Tick += HideVideoCursor;
     }
 
     private void ThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -128,8 +134,10 @@ public partial class MainWindow : Window
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
         _closing.Cancel();
+        SeekPreview.IsOpen = false;
         _timer.Stop();
         _fullscreenControlsTimer.Stop();
+        _videoCursorTimer.Stop();
         SaveSession();
         StopCurrent();
         Video.MediaPlayer = null;
@@ -408,6 +416,8 @@ public partial class MainWindow : Window
     protected override void OnDeactivated(EventArgs e)
     {
         _openShortcutPending = false;
+        SeekPreview.IsOpen = false;
+        RestoreVideoCursor();
         base.OnDeactivated(e);
     }
 
@@ -487,10 +497,44 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void FullscreenMouseActivity(object sender, MouseEventArgs e)
+    private void VideoMouseActivity(object sender, MouseEventArgs e)
     {
+        RestoreVideoCursor();
+        _videoCursorTimer.Start();
         if (_fullscreen)
             ShowFullscreenControls();
+    }
+
+    private void VideoMouseLeave(object sender, MouseEventArgs e) => RestoreVideoCursor();
+
+    private void RestoreVideoCursor()
+    {
+        _videoCursorTimer.Stop();
+        if (FullscreenOverlay.Cursor != Cursors.None)
+            return;
+
+        FullscreenOverlay.ClearValue(CursorProperty);
+        Mouse.UpdateCursor();
+    }
+
+    private void HideVideoCursor(object? sender, EventArgs e)
+    {
+        if (Mouse.Captured is DependencyObject captured && FullscreenOverlay.IsAncestorOf(captured))
+            return;
+
+        _videoCursorTimer.Stop();
+        FullscreenOverlay.Cursor = Cursors.None;
+        Mouse.UpdateCursor();
+    }
+
+    private void VideoClick(object sender, MouseButtonEventArgs e)
+    {
+        if (!_active || Video.Visibility != Visibility.Visible || e.OriginalSource != FullscreenOverlay)
+            return;
+
+        e.Handled = true;
+        FullscreenOverlay.Focus();
+        ToggleCurrentPlayback();
     }
 
     private void ShowFullscreenControls()
@@ -502,7 +546,7 @@ public partial class MainWindow : Window
 
     private void HideFullscreenControls(object? sender, EventArgs e)
     {
-        if (Mouse.Captured is DependencyObject captured && PlaybackControls.IsAncestorOf(captured))
+        if (SeekPreview.IsOpen || Mouse.Captured is DependencyObject captured && PlaybackControls.IsAncestorOf(captured))
             return;
 
         _fullscreenControlsTimer.Stop();
@@ -518,6 +562,7 @@ public partial class MainWindow : Window
         if (_fullscreen == fullscreen)
             return;
 
+        SeekPreview.IsOpen = false;
         _fullscreen = fullscreen;
         if (fullscreen)
         {
@@ -548,7 +593,6 @@ public partial class MainWindow : Window
             WindowedControls.Children.Remove(PlaybackControls);
             FullscreenOverlay.Children.Add(PlaybackControls);
             PlaybackControls.Margin = new Thickness(20, 0, 20, 16);
-            FullscreenOverlay.Visibility = Visibility.Visible;
             ShowFullscreenControls();
             if (!FullscreenOverlay.Focus())
                 Focus();
@@ -557,7 +601,6 @@ public partial class MainWindow : Window
         {
             _fullscreenControlsTimer.Stop();
             FullscreenOverlay.Children.Remove(PlaybackControls);
-            FullscreenOverlay.Visibility = Visibility.Collapsed;
             WindowedControls.Children.Add(PlaybackControls);
             PlaybackControls.Margin = new Thickness(0, 16, 0, 0);
             PlaybackControls.Visibility = Visibility.Visible;
@@ -568,7 +611,17 @@ public partial class MainWindow : Window
     private void SetVideoVisible(bool visible)
     {
         if (!visible)
+        {
+            RestoreVideoCursor();
             SetFullscreen(false);
+        }
+        if (visible != (Video.Visibility == Visibility.Visible))
+        {
+            var oldHost = visible ? TrackCard : FullscreenOverlay;
+            var newHost = visible ? FullscreenOverlay : TrackCard;
+            oldHost.Children.Remove(PlaybackFeedback);
+            newHost.Children.Add(PlaybackFeedback);
+        }
         Video.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         TrackCard.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
         FullscreenButton.IsEnabled = visible;
@@ -896,7 +949,7 @@ public partial class MainWindow : Window
             return;
         var time = Math.Clamp(_player.Time, 0, duration);
         _updatingSeek = true;
-        Seek.Maximum = Math.Max(1, duration / 1000d);
+        Seek.Maximum = duration > 0 ? duration / 1000d : 1;
         Seek.Value = time / 1000d;
         _updatingSeek = false;
         Elapsed.Text = MediaTime.Format(TimeSpan.FromMilliseconds(time));
@@ -905,6 +958,7 @@ public partial class MainWindow : Window
     private void ResetTime()
     {
         _editingSeek = false;
+        SeekPreview.IsOpen = false;
         Seek.IsEnabled = false;
         _updatingSeek = true;
         Seek.Value = 0;
@@ -913,27 +967,38 @@ public partial class MainWindow : Window
         Elapsed.Text = Total.Text = "00:00:00";
     }
 
-    private void SeekStart(object sender, MouseButtonEventArgs e) => _editingSeek = true;
+    private void SeekDragStarted(object sender, DragStartedEventArgs e) => _editingSeek = true;
+
+    private void SeekHover(object sender, MouseEventArgs e)
+    {
+        if (!Seek.IsEnabled || Seek.Template.FindName("PART_Track", Seek) is not Track track)
+            return;
+
+        var seconds = track.ValueFromPoint(e.GetPosition(track));
+        if (!double.IsFinite(seconds))
+            return;
+
+        SeekPreviewTime.Text = MediaTime.Format(TimeSpan.FromSeconds(seconds));
+        var maxOffset = Math.Max(0, Seek.ActualWidth - SeekPreviewBadge.Width);
+        SeekPreview.HorizontalOffset = Math.Clamp(e.GetPosition(Seek).X - SeekPreviewBadge.Width / 2, 0, maxOffset);
+        SeekPreview.IsOpen = true;
+    }
+
+    private void SeekHoverEnded(object sender, MouseEventArgs e) => SeekPreview.IsOpen = false;
 
     private void SeekBy(long milliseconds)
     {
-        if (_editingSeek || _player is not { IsSeekable: true } player)
-            return;
-        var duration = player.Length;
-        if (duration > 0)
-            player.Time = Math.Clamp(player.Time + milliseconds, 0, duration);
+        if (!_editingSeek && _player is { } player)
+            SeekTo(Math.Max(0, player.Time) + milliseconds);
     }
 
-    private void SeekEnd(object sender, MouseButtonEventArgs e) => CommitSeek();
-    private void SeekCaptureLost(object sender, MouseEventArgs e) => CommitSeek();
-
-    private void CommitSeek()
+    private void SeekDragCompleted(object sender, DragCompletedEventArgs e)
     {
         if (!_editingSeek)
             return;
         _editingSeek = false;
-        if (_active && _player!.IsSeekable)
-            _player.Time = (long)(Seek.Value * 1000);
+        if (!e.Canceled)
+            SeekTo((long)(Seek.Value * 1000));
     }
 
     private void SeekChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -941,8 +1006,22 @@ public partial class MainWindow : Window
         if (_updatingSeek || !_active)
             return;
         Elapsed.Text = MediaTime.Format(TimeSpan.FromSeconds(e.NewValue));
-        if (!_editingSeek && _player!.IsSeekable)
-            _player.Time = (long)(e.NewValue * 1000);
+        if (!_editingSeek)
+            SeekTo((long)(e.NewValue * 1000));
+    }
+
+    private void SeekTo(long milliseconds)
+    {
+        if (!_active || _player is not { IsSeekable: true } player)
+            return;
+
+        var duration = player.Length;
+        if (duration <= 0)
+            return;
+        var position = Math.Clamp(milliseconds, 0, duration);
+        var icon = position < player.Time ? "SeekBackIcon" : "SeekForwardIcon";
+        player.Time = position;
+        ShowPlaybackFeedback(icon, MediaTime.Format(TimeSpan.FromMilliseconds(position)));
     }
 
     private void VolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -955,7 +1034,21 @@ public partial class MainWindow : Window
         {
             var muted = e.NewValue == 0;
             SetButtonIcon(VolumeButton, muted ? "MuteIcon" : "VolumeIcon", muted ? "Bật tiếng" : "Tắt tiếng");
+            if (IsLoaded)
+                ShowPlaybackFeedback(muted ? "MuteIcon" : "VolumeIcon", $"Âm lượng {(int)e.NewValue}%");
         }
+    }
+
+    private void ShowPlaybackFeedback(string icon, string message)
+    {
+        FeedbackIcon.Data = (Geometry)FindResource(icon);
+        FeedbackText.Text = message;
+        var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(PlaybackFeedback.Opacity, TimeSpan.Zero));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(1, TimeSpan.FromMilliseconds(100)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(1, TimeSpan.FromMilliseconds(700)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, TimeSpan.FromMilliseconds(1000)));
+        PlaybackFeedback.BeginAnimation(OpacityProperty, animation);
     }
 
     private void ToggleMute(object sender, RoutedEventArgs e)

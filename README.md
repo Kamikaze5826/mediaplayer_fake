@@ -1,20 +1,21 @@
-﻿# mp34
+﻿# MP34
 
 Ứng dụng WPF tiếng Việt để nghe MP3, xem MP4 và cắt media offline trên Windows x64.
 
 ## Chạy
 
-Nhấp đúp `Mở mp34.exe` ở thư mục gốc để mở ứng dụng từ bản phát hành. Bản chạy chính nằm ở `artifacts/mp34-win-x64/mp34.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
+Nhấp đúp `MP34.exe` ở thư mục gốc để mở ứng dụng. Bản chạy chính nằm ở `artifacts/mp34-win-x64/MP34.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
 
 Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
 
 1. Chọn **Mở thư mục**, rồi nhấp đúp tệp hoặc chọn tệp và bấm **Phát**. App quét các tệp trực tiếp trong thư mục. Chọn **Ngẫu nhiên** để phát hết một lượt xáo trộn trước khi bắt đầu lượt mới.
-2. Dùng **Tạo**, **Thêm tệp**, **Bỏ tệp**, **Lên** và **Xuống** để quản lý playlist. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.
-3. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.
+2. Khi phát MP4, bấm **Toàn màn hình** hoặc **F11**. Bấm **Esc**, **F11** hoặc **Thoát toàn màn hình** để quay lại cửa sổ thường.
+3. Bấm **Playlist…** để mở cửa sổ riêng. Tại đó, bạn có thể tạo, đổi tên, xóa playlist, rồi thêm, bỏ hoặc sắp xếp tệp. Chọn **Phát** để quay lại trình phát chính và nghe playlist trong khi vẫn thấy **Tệp trong thư mục**. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.
+4. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.
 
 ## Build và đóng gói
 
-Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể đặt `ffmpeg.exe` và `ffprobe.exe` x64 cùng tệp giấy phép của gói vào `tools/ffmpeg/` trước khi publish. Chọn bản có `libx264` và `libmp3lame`. Nếu đã có bản phát hành, có thể đặt hai tệp vào thư mục con `ffmpeg/` cạnh `mp34.exe`. App cũng tìm cạnh EXE và trong `PATH`. Tính năng phát hoạt động khi thiếu FFmpeg. [Bộ FFmpeg Essentials cho Windows](https://www.gyan.dev/ffmpeg/builds/)
+Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể đặt `ffmpeg.exe` và `ffprobe.exe` x64 cùng tệp giấy phép của gói vào `tools/ffmpeg/` trước khi publish. Chọn bản có `libx264` và `libmp3lame`. Nếu đã có bản phát hành, có thể đặt hai tệp vào thư mục con `ffmpeg/` cạnh `MP34.exe`. App cũng tìm cạnh EXE và trong `PATH`. Tính năng phát hoạt động khi thiếu FFmpeg. [Bộ FFmpeg Essentials cho Windows](https://www.gyan.dev/ffmpeg/builds/)
 
 ```powershell
 dotnet build AmAnh.slnx -c Release

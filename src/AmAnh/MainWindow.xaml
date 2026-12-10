@@ -2,22 +2,23 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
-        Style="{StaticResource AppWindow}" Title="mp34" Width="1140" Height="748" MinWidth="760" MinHeight="620"
-        Icon="Assets/Disc.png" WindowStartupLocation="CenterScreen" Loaded="WindowLoaded" Closing="WindowClosing">
-    <Grid Margin="24,18,24,14">
+        Style="{StaticResource AppWindow}" Title="MP34" Width="1140" Height="748" MinWidth="760" MinHeight="620"
+        Icon="Assets/Disc.png" WindowStartupLocation="CenterScreen" Loaded="WindowLoaded" Closing="WindowClosing"
+        PreviewKeyDown="FullscreenKeyDown">
+    <Grid x:Name="PlayerLayout" Margin="24,18,24,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,18" LastChildFill="False">
+        <DockPanel x:Name="Header" Margin="0,0,0,18" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                 <Border Width="48" Height="48" CornerRadius="13" Background="{DynamicResource Selected}" Margin="0,0,12,0">
                     <Image Source="Assets/Disc.png" Width="32" Height="32"/>
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="mp34" FontSize="28" FontWeight="Bold" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
+                    <TextBlock Text="MP34" FontSize="28" FontWeight="Bold" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
                     <TextBlock Text="Nhạc và video offline" Foreground="{DynamicResource Muted}" FontSize="13"/>
                 </StackPanel>
             </StackPanel>
@@ -34,60 +35,29 @@
         </DockPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.9*" MinWidth="306"/>
-                <ColumnDefinition Width="18"/>
+                <ColumnDefinition x:Name="FolderColumn" Width="0.9*" MinWidth="306"/>
+                <ColumnDefinition x:Name="VideoGap" Width="18"/>
                 <ColumnDefinition Width="1.7*"/>
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}">
+            <Border x:Name="FolderPanel" Style="{StaticResource Card}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Danh sách phát" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Content="+ Thêm tệp" Click="AddFiles" x:Name="AddFilesButton" Margin="0"/>
-                    </Grid>
-                    <ComboBox Grid.Row="1" x:Name="Views" SelectionChanged="ViewChanged" AutomationProperties.Name="Chọn danh sách phát"/>
-                    <StackPanel Grid.Row="2" Margin="0,7,0,7">
-                        <WrapPanel>
-                            <Button Content="Tạo playlist" Click="CreatePlaylist" Style="{StaticResource Quiet}"/>
-                            <Button Content="Đổi tên" Click="RenamePlaylist" x:Name="RenameButton" Style="{StaticResource Quiet}"/>
-                            <Button Content="Xóa" Click="DeletePlaylist" x:Name="DeleteButton" Style="{StaticResource Quiet}"
-                                    AutomationProperties.Name="Xóa playlist"/>
-                        </WrapPanel>
-                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,3,0,0"/>
-                    </StackPanel>
-                    <Grid Grid.Row="3">
-                        <ListBox x:Name="Files" MouseDoubleClick="MediaDoubleClick" KeyDown="MediaKeyDown"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tệp MP3 và MP4">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                    <Setter Property="ToolTip" Value="{Binding Path}"/>
-                                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel>
-                                        <Border DockPanel.Dock="Right" Background="{DynamicResource Inset}" CornerRadius="5" Padding="5,2" Margin="8,0,0,0">
-                                            <TextBlock Text="{Binding Format}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
-                                        </Border>
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Margin="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" x:Name="PlaylistsButton" Content="Playlist…" Click="OpenPlaylists"
+                                Margin="8,0,0,0" AutomationProperties.Name="Mở cửa sổ playlist"/>
+                        <TextBlock Text="Tệp trong thư mục" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="Files" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
+                                 KeyDown="MediaKeyDown" AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
+                        <TextBlock Text="Mở thư mục để xem tệp MP3 và MP4." TextAlignment="Center" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasItems, ElementName=Files}" Value="False">
@@ -95,33 +65,26 @@
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="Danh sách trống" TextAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBlock Text="Mở thư mục hoặc thêm tệp vào playlist." TextAlignment="Center" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,4,0,0"/>
-                        </StackPanel>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
-                    <StackPanel Grid.Row="4">
-                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,7,0,7"/>
-                        <WrapPanel>
-                            <Button Content="Bỏ tệp" Click="RemoveFile" x:Name="RemoveButton" Style="{StaticResource Quiet}"/>
-                            <Button Content="Lên" Click="MoveFileUp" x:Name="UpButton" Style="{StaticResource Quiet}"/>
-                            <Button Content="Xuống" Click="MoveFileDown" x:Name="DownButton" Style="{StaticResource Quiet}"/>
-                        </WrapPanel>
-                    </StackPanel>
                 </Grid>
             </Border>
-            <Border Grid.Column="2" CornerRadius="18" ClipToBounds="True">
-                <Border.Background>
-                    <RadialGradientBrush Center="0.5,0.32" GradientOrigin="0.53,0.22" RadiusX="0.72" RadiusY="0.92">
-                        <GradientStop Color="#433065" Offset="0"/>
-                        <GradientStop Color="#251C3A" Offset="0.56"/>
-                        <GradientStop Color="#161224" Offset="1"/>
-                    </RadialGradientBrush>
-                </Border.Background>
+            <Border x:Name="VideoPanel" Grid.Column="2" CornerRadius="18" ClipToBounds="True" Background="Black">
                 <Grid>
-                    <vlc:VideoView x:Name="Video" Visibility="Collapsed"/>
+                    <vlc:VideoView x:Name="Video" Visibility="Collapsed">
+                        <Button x:Name="ExitFullscreenButton" Content="Thoát toàn màn hình" ToolTip="Esc hoặc F11"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
+                                Visibility="Collapsed" Click="ToggleFullscreen" PreviewKeyDown="FullscreenKeyDown"/>
+                    </vlc:VideoView>
                     <Grid x:Name="TrackCard" ClipToBounds="True">
+                        <Grid.Background>
+                            <RadialGradientBrush Center="0.5,0.32" GradientOrigin="0.53,0.22" RadiusX="0.72" RadiusY="0.92">
+                                <GradientStop Color="#433065" Offset="0"/>
+                                <GradientStop Color="#251C3A" Offset="0.56"/>
+                                <GradientStop Color="#161224" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Grid.Background>
                         <Ellipse Width="370" Height="370" Stroke="#347F67AB" StrokeThickness="1"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,52"/>
                         <Ellipse Width="300" Height="300" Stroke="#4A987AB8" StrokeThickness="1"
@@ -143,7 +106,7 @@
                 </Grid>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Margin="0,16,0,0" Style="{StaticResource Card}" Padding="16,10,16,13">
+        <Border x:Name="PlaybackControls" Grid.Row="2" Margin="0,16,0,0" Style="{StaticResource Card}" Padding="16,10,16,13">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -154,6 +117,7 @@
                         <ColumnDefinition Width="67"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="67"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="Elapsed" Text="00:00:00" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
                                FontFamily="Consolas" FontSize="13"/>
@@ -163,6 +127,8 @@
                             LostMouseCapture="SeekCaptureLost"/>
                     <TextBlock Grid.Column="2" x:Name="Total" Text="00:00:00" TextAlignment="Right" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" FontFamily="Consolas" FontSize="13"/>
+                    <Button Grid.Column="3" x:Name="FullscreenButton" Content="Toàn màn hình" ToolTip="F11"
+                            Margin="12,0,0,0" IsEnabled="False" Click="ToggleFullscreen"/>
                 </Grid>
                 <DockPanel Grid.Row="1" Margin="0,8,0,0" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
@@ -182,7 +148,7 @@
                 </DockPanel>
             </Grid>
         </Border>
-        <StackPanel Grid.Row="3" Margin="3,9,3,0">
+        <StackPanel x:Name="StatusPanel" Grid.Row="3" Margin="3,9,3,0">
             <TextBlock x:Name="Status" Text="Sẵn sàng" Foreground="{DynamicResource Muted}"
                        FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             <TextBlock x:Name="PlaybackError" Foreground="{DynamicResource Danger}" Background="{DynamicResource DangerSurface}"

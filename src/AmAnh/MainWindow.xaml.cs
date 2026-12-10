@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,20 +13,21 @@ public partial class MainWindow : Window
 {
     private readonly PlaylistStore _store;
     private readonly AppearanceStore _appearance;
-    private readonly List<Playlist> _playlists = [];
+    private Playlist[] _playlists = [];
+    private string? _playlistLoadError;
     private readonly PlaybackQueue _queue = new();
     private readonly DispatcherTimer _timer;
     private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _scan;
     private string[] _folderFiles = [];
     private string[] _playingFiles = [];
-    private int _playingView = -1;
-    private bool _viewsUpdating;
-    private bool _storageReady = true;
+    private Playlist? _playingPlaylist;
     private bool _editingSeek;
     private bool _updatingSeek;
     private bool _paused;
     private bool _active;
+    private bool _fullscreen;
+    private WindowState _windowStateBeforeFullscreen;
     private int _attempt;
     private LibVLC? _vlc;
     private MediaPlayer? _player;
@@ -67,13 +68,11 @@ public partial class MainWindow : Window
 
     private void WindowLoaded(object sender, RoutedEventArgs e)
     {
-        try { _playlists.AddRange(_store.Load()); }
+        try { _playlists = _store.Load(); }
         catch (Exception ex)
         {
-            _storageReady = false;
-            ShowError($"Không tải được playlist: {ex.Message}");
+            _playlistLoadError = $"Không tải được playlist: {ex.Message}";
         }
-        RefreshViews(0);
         try
         {
             Core.Initialize();
@@ -117,8 +116,9 @@ public partial class MainWindow : Window
             var files = await MediaLibrary.ScanAsync(folder, scan.Token);
             scan.Token.ThrowIfCancellationRequested();
             _folderFiles = files;
-            RefreshViews(0);
-            UpdatePlayingView(0, _folderFiles);
+            Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
+            if (_playingPlaylist is null && (_active || _playingFiles.Length > 0))
+                UpdatePlaybackFiles(files);
             Status.Text = _folderFiles.Length == 0 ? "Thư mục không có tệp MP3 hoặc MP4." :
                 $"{_folderFiles.Length} tệp trong {folder}";
         }
@@ -135,145 +135,31 @@ public partial class MainWindow : Window
         }
     }
 
-    private Playlist? SelectedPlaylist => Views.SelectedIndex > 0 ? _playlists[Views.SelectedIndex - 1] : null;
-    private string[] ViewedFiles => SelectedPlaylist?.Files ?? _folderFiles;
-
-    private void RefreshViews(int index, int row = -1)
+    private void OpenPlaylists(object sender, RoutedEventArgs e)
     {
-        _viewsUpdating = true;
-        Views.ItemsSource = new[] { "Tệp trong thư mục" }.Concat(_playlists.Select(list => list.Name)).ToArray();
-        Views.SelectedIndex = index;
-        _viewsUpdating = false;
-        RefreshFiles(row);
+        var dialog = new PlaylistWindow(_playlists, _playingPlaylist, _playlistLoadError, SavePlaylists) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.PlayRequest is { } request)
+            StartPlayback(request.Playlist, request.Row);
     }
 
-    private void ViewChanged(object sender, SelectionChangedEventArgs e)
+    private void SavePlaylists(Playlist[] playlists, Playlist? previous, Playlist? replacement)
     {
-        if (IsLoaded && !_viewsUpdating)
-            RefreshFiles();
-    }
-
-    private void RefreshFiles(int row = -1)
-    {
-        Files.ItemsSource = ViewedFiles.Select(path => new MediaItem(path)).ToArray();
-        Files.SelectedIndex = row >= 0 && row < Files.Items.Count ? row : -1;
-        AddFilesButton.IsEnabled = RenameButton.IsEnabled = DeleteButton.IsEnabled =
-            RemoveButton.IsEnabled = UpButton.IsEnabled = DownButton.IsEnabled = SelectedPlaylist is not null;
-    }
-
-    private void CreatePlaylist(object sender, RoutedEventArgs e)
-    {
-        var name = AskName("Tạo playlist");
-        if (name is not null)
-            SaveLists([.. _playlists, new(name, [])], _playlists.Count + 1);
-    }
-
-    private void RenamePlaylist(object sender, RoutedEventArgs e)
-    {
-        if (SelectedPlaylist is not { } list)
+        _store.Save(playlists);
+        _playlists = playlists;
+        if (previous is null || !ReferenceEquals(_playingPlaylist, previous))
             return;
-        var name = AskName("Đổi tên playlist", list);
-        if (name is not null && name != list.Name)
-            ReplacePlaylist(list with { Name = name }, Files.SelectedIndex);
+
+        _playingPlaylist = replacement;
+        UpdatePlaybackFiles(replacement?.Files ?? []);
+        if (_active)
+            SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
     }
 
-    private string? AskName(string title, Playlist? renamed = null)
+    private void UpdatePlaybackFiles(string[] files)
     {
-        var dialog = new NameWindow(title, renamed?.Name ?? "", name =>
-            _playlists.Any(list => !ReferenceEquals(list, renamed) &&
-                                  list.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase)));
-        dialog.Owner = this;
-        return dialog.ShowDialog() == true ? dialog.PlaylistName : null;
-    }
-
-    private void DeletePlaylist(object sender, RoutedEventArgs e)
-    {
-        if (SelectedPlaylist is not { } list ||
-            MessageBox.Show(this, $"Xóa playlist “{list.Name}”?", "Xóa playlist",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (_playingFiles.SequenceEqual(files, StringComparer.OrdinalIgnoreCase))
             return;
-        var deletedView = Views.SelectedIndex;
-        if (SaveLists(_playlists.Where(item => !ReferenceEquals(item, list)).ToArray(), 0))
-        {
-            if (_playingView == deletedView)
-            {
-                _playingView = -1;
-                _playingFiles = [];
-                _queue.Reset(0);
-            }
-            else if (_playingView > deletedView)
-                _playingView--;
-        }
-    }
 
-    private void AddFiles(object sender, RoutedEventArgs e)
-    {
-        if (SelectedPlaylist is not { } list)
-            return;
-        var dialog = new OpenFileDialog { Title = "Thêm tệp vào playlist", Filter = "MP3 và MP4|*.mp3;*.mp4", Multiselect = true };
-        if (dialog.ShowDialog(this) == true)
-        {
-            var files = list.Files.Concat(dialog.FileNames.Where(MediaLibrary.Supports))
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            ReplacePlaylist(list with { Files = files }, list.Files.Length);
-        }
-    }
-
-    private void RemoveFile(object sender, RoutedEventArgs e)
-    {
-        var row = Files.SelectedIndex;
-        if (SelectedPlaylist is not { } list || row < 0)
-            return;
-        var files = list.Files.Where((_, index) => index != row).ToArray();
-        ReplacePlaylist(list with { Files = files }, Math.Min(row, files.Length - 1));
-    }
-
-    private void MoveFileUp(object sender, RoutedEventArgs e) => MoveFile(-1);
-    private void MoveFileDown(object sender, RoutedEventArgs e) => MoveFile(1);
-
-    private void MoveFile(int direction)
-    {
-        var index = Files.SelectedIndex;
-        var target = index + direction;
-        if (SelectedPlaylist is not { } list || index < 0 || target < 0 || target >= list.Files.Length)
-            return;
-        var files = list.Files.ToArray();
-        (files[index], files[target]) = (files[target], files[index]);
-        ReplacePlaylist(list with { Files = files }, target);
-    }
-
-    private void ReplacePlaylist(Playlist replacement, int row)
-    {
-        var view = Views.SelectedIndex;
-        var lists = _playlists.ToArray();
-        lists[view - 1] = replacement;
-        if (SaveLists(lists, view, row))
-            UpdatePlayingView(view, replacement.Files);
-    }
-
-    internal bool SaveLists(Playlist[] lists, int view, int row = -1)
-    {
-        if (!_storageReady)
-        {
-            ShowError("Không thể lưu vì dữ liệu playlist chưa tải được. Khôi phục playlists.json rồi mở lại ứng dụng.");
-            return false;
-        }
-        try { _store.Save(lists); }
-        catch (Exception ex)
-        {
-            ShowError($"Không lưu được playlist: {ex.Message}");
-            return false;
-        }
-        _playlists.Clear();
-        _playlists.AddRange(lists);
-        RefreshViews(view, row);
-        return true;
-    }
-
-    private void UpdatePlayingView(int view, string[] files)
-    {
-        if (_playingView != view || _playingFiles.SequenceEqual(files, StringComparer.OrdinalIgnoreCase))
-            return;
         _playingFiles = files;
         _queue.Reset(files.Length, Array.FindIndex(files, file =>
             string.Equals(file, _current, StringComparison.OrdinalIgnoreCase)));
@@ -298,29 +184,90 @@ public partial class MainWindow : Window
     {
         if (e.OriginalSource is DependencyObject origin &&
             ItemsControl.ContainerFromElement(Files, origin) is ListBoxItem item)
-            StartFromView(Files.ItemContainerGenerator.IndexFromContainer(item));
+            StartFolder(Files.ItemContainerGenerator.IndexFromContainer(item));
     }
 
     private void MediaKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && Files.SelectedIndex >= 0)
         {
-            StartFromView(Files.SelectedIndex);
+            StartFolder(Files.SelectedIndex);
             e.Handled = true;
         }
     }
 
-    internal void StartFromView(int row)
+    private void FullscreenKeyDown(object sender, KeyEventArgs e)
     {
-        if (_player is null || ViewedFiles.Length == 0)
+        if (Keyboard.Modifiers != ModifierKeys.None ||
+            !(e.Key == Key.F11 && FullscreenButton.IsEnabled || e.Key == Key.Escape && _fullscreen))
             return;
-        if (_playingView != Views.SelectedIndex ||
-            !_playingFiles.SequenceEqual(ViewedFiles, StringComparer.OrdinalIgnoreCase))
+
+        e.Handled = true;
+        if (!e.IsRepeat)
+            SetFullscreen(!_fullscreen);
+    }
+
+    private void ToggleFullscreen(object sender, RoutedEventArgs e) => SetFullscreen(!_fullscreen);
+
+    private void SetFullscreen(bool fullscreen)
+    {
+        if (_fullscreen == fullscreen)
+            return;
+
+        _fullscreen = fullscreen;
+        if (fullscreen)
         {
-            _playingView = Views.SelectedIndex;
-            _playingFiles = ViewedFiles;
+            _windowStateBeforeFullscreen = WindowState;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            ResizeMode = ResizeMode.CanResize;
+            WindowStyle = WindowStyle.SingleBorderWindow;
+            WindowState = _windowStateBeforeFullscreen;
+        }
+
+        Header.Visibility = FolderPanel.Visibility = PlaybackControls.Visibility = StatusPanel.Visibility =
+            fullscreen ? Visibility.Collapsed : Visibility.Visible;
+        FolderColumn.MinWidth = fullscreen ? 0 : 306;
+        FolderColumn.Width = fullscreen ? new GridLength(0) : new GridLength(0.9, GridUnitType.Star);
+        VideoGap.Width = new GridLength(fullscreen ? 0 : 18);
+        PlayerLayout.Margin = fullscreen ? new Thickness(0) : new Thickness(24, 18, 24, 14);
+        VideoPanel.CornerRadius = new CornerRadius(fullscreen ? 0 : 18);
+        ExitFullscreenButton.Visibility = fullscreen ? Visibility.Visible : Visibility.Collapsed;
+        if (fullscreen)
+            Focus();
+        else
+            FullscreenButton.Focus();
+    }
+
+    private void SetVideoVisible(bool visible)
+    {
+        if (!visible)
+            SetFullscreen(false);
+        Video.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        TrackCard.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
+        FullscreenButton.IsEnabled = visible;
+    }
+
+    private void StartFolder(int row) => StartPlayback(null, row);
+
+    private void StartPlayback(Playlist? playlist, int row)
+    {
+        var files = playlist?.Files ?? _folderFiles;
+        if (_player is null || files.Length == 0)
+            return;
+        if (!ReferenceEquals(_playingPlaylist, playlist) ||
+            !_playingFiles.SequenceEqual(files, StringComparer.OrdinalIgnoreCase))
+        {
+            _playingPlaylist = playlist;
+            _playingFiles = files;
             _queue.Reset(_playingFiles.Length);
         }
+        if (playlist is not null)
+            Files.SelectedIndex = -1;
         ClearError();
         if (row >= 0)
             _queue.Select(row);
@@ -330,17 +277,17 @@ public partial class MainWindow : Window
     private void Play(object sender, RoutedEventArgs e)
     {
         if (_active && (Files.SelectedIndex < 0 ||
-                        _playingView == Views.SelectedIndex && _queue.Current == Files.SelectedIndex))
+                        _playingPlaylist is null && _queue.Current == Files.SelectedIndex))
         {
             if (_paused)
             {
                 _player!.SetPause(false);
                 _paused = false;
-                Status.Text = $"Đang phát · {Path.GetFileName(_current)}";
+                SetPlaybackStatus("Đang phát");
             }
             return;
         }
-        StartFromView(Files.SelectedIndex);
+        StartFolder(Files.SelectedIndex);
     }
 
     private void Pause(object sender, RoutedEventArgs e)
@@ -349,15 +296,21 @@ public partial class MainWindow : Window
             return;
         _player!.SetPause(true);
         _paused = true;
-        Status.Text = $"Tạm dừng · {Path.GetFileName(_current)}";
+        SetPlaybackStatus("Tạm dừng");
+    }
+
+    private void SetPlaybackStatus(string state)
+    {
+        var source = _playingPlaylist is { } playlist ? $"Playlist {playlist.Name} · " : "";
+        Status.Text = $"{state} · {source}{Path.GetFileName(_current)}";
     }
 
     private void Next(object sender, RoutedEventArgs e)
     {
         if (_player is null)
             return;
-        if (_playingView < 0)
-            StartFromView(Files.SelectedIndex);
+        if (_playingPlaylist is null && _playingFiles.Length == 0)
+            StartFolder(Files.SelectedIndex);
         else
         {
             var next = _queue.Next();
@@ -397,7 +350,7 @@ public partial class MainWindow : Window
                 index = backwards ? _queue.Previous() : _queue.Next();
                 continue;
             }
-            if (_playingView == Views.SelectedIndex)
+            if (_playingPlaylist is null)
             {
                 Files.SelectedIndex = index;
                 Files.ScrollIntoView(Files.SelectedItem);
@@ -420,8 +373,7 @@ public partial class MainWindow : Window
             index = backwards ? _queue.Previous() : _queue.Next();
         }
         _current = null;
-        Video.Visibility = Visibility.Collapsed;
-        TrackCard.Visibility = Visibility.Visible;
+        SetVideoVisible(false);
         TrackKind.Text = "";
         TrackTitle.Text = "Chưa phát tệp";
         ResetTime();
@@ -438,9 +390,8 @@ public partial class MainWindow : Window
         TrackTitle.Text = Path.GetFileNameWithoutExtension(path);
         var video = Path.GetExtension(path).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
         TrackKind.Text = video ? "Video MP4" : "Nhạc MP3";
-        TrackCard.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
-        Video.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
-        Status.Text = $"Đang phát · {Path.GetFileName(path)}";
+        SetVideoVisible(video);
+        SetPlaybackStatus("Đang phát");
         _media = new Media(_vlc!, path, FromType.FromPath);
         _onEnd = (_, _) => Dispatcher.BeginInvoke(() => MediaFinished(attempt, path, attempted, backwards, false));
         _onError = (_, _) => Dispatcher.BeginInvoke(() => MediaFinished(attempt, path, attempted, backwards, true));

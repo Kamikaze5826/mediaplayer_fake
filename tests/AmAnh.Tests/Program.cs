@@ -203,6 +203,24 @@ internal static class Program
                 var fullscreen = (Button)window.FindName("FullscreenButton");
                 var play = (Button)window.FindName("PlayButton");
                 Check(list.Items.Count == 3, "WPF nạp thư mục hỗn hợp");
+                var player = video.MediaPlayer!;
+                var search = (TextBox)window.FindName("SearchText");
+                var searchType = (ComboBox)window.FindName("SearchType");
+                var results = (ListBox)window.FindName("SearchResults");
+                var emptySearch = (TextBlock)window.FindName("EmptySearch");
+                Invoke(window, "SearchButton");
+                await WaitFor(() => results.IsVisible, "Mở chế độ tìm kiếm");
+                Check(results.Items.Cast<MediaItem>().Select(item => item.Path)
+                    .SequenceEqual([fixtures.Audio, fixtures.Video, fixtures.SecondAudio, bad, missing]),
+                    "Tìm trong thư mục và playlist, mỗi đường dẫn chỉ hiện một lần");
+                search.Text = "  THU  ";
+                searchType.SelectedIndex = 2;
+                Check(results.Items.Cast<MediaItem>().Single().Path == fixtures.Video, "Tìm không dấu và lọc video MP4");
+                search.Text = "không có kết quả";
+                Check(results.Items.Count == 0 && emptySearch.IsVisible, "Hiện thông báo khi không tìm được tệp");
+                searchType.SelectedIndex = 1;
+                search.Text = "bai cuoi";
+                Check(results.Items.Cast<MediaItem>().Single().Path == fixtures.SecondAudio, "Lọc bài hát MP3 theo tên");
                 var theme = (ComboBox)window.FindName("ThemePicker");
                 var lightBackground = window.Background;
                 var themePeer = new ComboBoxAutomationPeer(theme);
@@ -221,10 +239,13 @@ internal static class Program
                     Check(dialog.Background == window.Background, "Hộp thoại xuất dùng giao diện tối");
                 }
                 finally { dialog.Close(); }
-                list.SelectedIndex = 0;
-                Invoke(window, "PlayButton");
-                var player = video.MediaPlayer!;
-                await WaitFor(() => player.IsPlaying && player.Length > 0, "MP3 bắt đầu");
+                search.Text = "nhac thu";
+                results.SelectedIndex = 0;
+                results.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Enter)
+                    { RoutedEvent = Keyboard.KeyDownEvent });
+                await WaitFor(() => player.IsPlaying && player.Length > 0, "Enter trên kết quả tìm kiếm phát MP3");
+                Invoke(window, "FolderFilesButton");
+                await WaitFor(() => list.IsVisible && list.SelectedIndex == 0, "Danh sách thư mục chọn đúng bài phát từ tìm kiếm");
                 Check(ReferenceEquals(play.Content, window.FindResource("PauseIcon")), "Hiện biểu tượng tạm dừng khi đang phát");
                 Check(title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) &&
                       video.Visibility == Visibility.Collapsed, "WPF hiện tên bài MP3");

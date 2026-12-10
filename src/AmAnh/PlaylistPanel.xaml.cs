@@ -26,6 +26,7 @@ public partial class PlaylistPanel : UserControl
     }
 
     internal Playlist? OpenedPlaylist { get; private set; }
+    internal IReadOnlyList<Playlist> SavedPlaylists => _playlists;
     internal int SelectedTrackIndex => Files.SelectedIndex;
     internal MediaItem? SelectedTrack => Files.SelectedItem as MediaItem;
     internal event EventHandler? TrackSelectionChanged;

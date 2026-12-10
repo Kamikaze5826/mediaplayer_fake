@@ -16,6 +16,7 @@ MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau m�
 2. Khi phát MP4, bấm biểu tượng toàn màn hình hoặc nhấn **F11**. Thanh điều khiển tự ẩn sau 2 giây không thao tác. Di chuột để hiện lại, rồi bấm biểu tượng thu nhỏ hoặc nhấn **Esc** hay **F11** để quay lại cửa sổ thường.
 3. Bấm **Playlist** trong khung bên trái, rồi chọn một playlist để xem và phát các bài. Dùng **←** để về danh sách playlist hoặc bấm **Tệp trong thư mục** để xem các tệp của thư mục đang mở. Bạn có thể tạo, đổi tên, xóa playlist và thêm, bỏ hoặc sắp xếp tệp ngay trong khung này. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.
 4. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.
+5. Chọn **Tìm kiếm** hoặc nhấn **Ctrl+F** để tìm theo tên tệp trong thư mục đang mở và các playlist đã lưu. Có thể nhập tiếng Việt có dấu hoặc không dấu, rồi lọc **Nhạc MP3** hoặc **Video MP4**. Nhấp đúp vào kết quả hoặc chọn kết quả và nhấn **Enter** để phát.
 
 ## Build và đóng gói
 

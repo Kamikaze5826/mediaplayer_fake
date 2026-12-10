@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -13,6 +14,8 @@ namespace AmAnh;
 
 public partial class MainWindow : Window
 {
+    private enum LibraryView { Folder, Playlists, Search }
+
     private readonly PlaylistStore _store;
     private readonly AppearanceStore _appearance;
     private readonly PlaybackSessionStore _sessionStore;
@@ -25,7 +28,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _fullscreenControlsTimer;
     private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _scan;
+    private LibraryView _libraryView;
     private string[] _folderFiles = [];
+    private MediaItem[] _searchFiles = [];
     private string[] _playingFiles = [];
     private Playlist? _playingPlaylist;
     private bool _editingSeek;
@@ -189,7 +194,7 @@ public partial class MainWindow : Window
         Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
         FolderFilesButton.Content = standalone ? "Tệp đang mở" : "Tệp trong thư mục";
         AutomationProperties.SetName(Files, standalone ? "Tệp đang mở" : "Tệp MP3 và MP4 trong thư mục");
-        ShowLibrary(false);
+        ShowLibrary(LibraryView.Folder);
     }
 
     private async void OpenFolder(object sender, RoutedEventArgs e)
@@ -232,7 +237,7 @@ public partial class MainWindow : Window
     private void OpenPlaylists(object sender, RoutedEventArgs e)
     {
         GetPlaylistPanel().ShowIndex();
-        ShowLibrary(true);
+        ShowLibrary(LibraryView.Playlists);
     }
 
     private PlaylistPanel GetPlaylistPanel()
@@ -250,19 +255,77 @@ public partial class MainWindow : Window
         return _playlistPanel;
     }
 
-    private void OpenFolderList(object sender, RoutedEventArgs e) => ShowLibrary(false);
+    private void OpenFolderList(object sender, RoutedEventArgs e) => ShowLibrary(LibraryView.Folder);
 
-    private bool IsPlaylistView => PlaylistHost.Visibility == Visibility.Visible;
+    private void OpenSearch(object sender, RoutedEventArgs e) => ShowSearch();
 
-    private void ShowLibrary(bool showPlaylists)
+    private void ShowSearch()
     {
-        FolderFilesView.Visibility = showPlaylists ? Visibility.Collapsed : Visibility.Visible;
-        PlaylistHost.Visibility = showPlaylists ? Visibility.Visible : Visibility.Collapsed;
-        var selected = showPlaylists ? PlaylistsButton : FolderFilesButton;
-        var other = showPlaylists ? FolderFilesButton : PlaylistsButton;
-        selected.SetResourceReference(StyleProperty, "Primary");
-        other.ClearValue(StyleProperty);
+        _searchFiles = _folderFiles.Concat(GetPlaylistPanel().SavedPlaylists.SelectMany(playlist => playlist.Files))
+            .Where(MediaLibrary.Supports)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(path => new MediaItem(path))
+            .ToArray();
+        RefreshSearchResults();
+        ShowLibrary(LibraryView.Search);
+        SearchText.Focus();
+    }
+
+    private void SearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_libraryView == LibraryView.Search)
+            RefreshSearchResults();
+    }
+
+    private void SearchTypeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_libraryView == LibraryView.Search)
+            RefreshSearchResults();
+    }
+
+    private void RefreshSearchResults()
+    {
+        var query = SearchText.Text.Trim().Replace('đ', 'd').Replace('Đ', 'D');
+        var format = (SearchType.SelectedItem as ComboBoxItem)?.Tag as string;
+        var selection = SearchResults.SelectedItem as MediaItem;
+        var results = _searchFiles.Where(item =>
+            (format is null || item.Format == format) &&
+            (query.Length == 0 || CultureInfo.InvariantCulture.CompareInfo.IndexOf(
+                Path.GetFileName(item.Path).Replace('đ', 'd').Replace('Đ', 'D'), query,
+                CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)).ToArray();
+
+        SearchResults.ItemsSource = results;
+        if (selection is not null)
+            SearchResults.SelectedItem = results.FirstOrDefault(item => SameTrack(item.Path, selection.Path));
+        EmptySearch.Text = _searchFiles.Length == 0
+            ? "Mở tệp, chọn thư mục hoặc thêm tệp vào playlist để tìm kiếm."
+            : "Không tìm thấy tệp phù hợp.";
+        EmptySearch.Visibility = results.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private MediaItem? SelectedLibraryTrack => _libraryView switch
+    {
+        LibraryView.Playlists => _playlistPanel?.SelectedTrack,
+        LibraryView.Search => SearchResults.SelectedItem as MediaItem,
+        _ => Files.SelectedItem as MediaItem
+    };
+
+    private void ShowLibrary(LibraryView view)
+    {
+        _libraryView = view;
+        SetTab(FolderFilesButton, FolderFilesView, LibraryView.Folder);
+        SetTab(PlaylistsButton, PlaylistHost, LibraryView.Playlists);
+        SetTab(SearchButton, SearchView, LibraryView.Search);
         UpdatePlayButton();
+
+        void SetTab(Button button, FrameworkElement panel, LibraryView tab)
+        {
+            panel.Visibility = view == tab ? Visibility.Visible : Visibility.Collapsed;
+            if (view == tab)
+                button.SetResourceReference(StyleProperty, "Primary");
+            else
+                button.ClearValue(StyleProperty);
+        }
     }
 
     private void SavePlaylists(Playlist[] playlists, Playlist? previous, Playlist? replacement)
@@ -292,8 +355,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var selected = IsPlaylistView ? _playlistPanel?.SelectedTrack : Files.SelectedItem as MediaItem;
-            var dialog = new ExportWindow(MediaExporter.Discover(), selected?.Path ?? _current,
+            var dialog = new ExportWindow(MediaExporter.Discover(), SelectedLibraryTrack?.Path ?? _current,
                 source => _active && string.Equals(source, _current, StringComparison.OrdinalIgnoreCase) && _player!.Time >= 0
                     ? TimeSpan.FromMilliseconds(_player.Time) : null) { Owner = this };
             dialog.ShowDialog();
@@ -306,23 +368,38 @@ public partial class MainWindow : Window
 
     private void MediaDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject origin &&
-            ItemsControl.ContainerFromElement(Files, origin) is ListBoxItem item)
-            StartFolder(Files.ItemContainerGenerator.IndexFromContainer(item));
+        if (sender is ListBox list && e.OriginalSource is DependencyObject origin &&
+            ItemsControl.ContainerFromElement(list, origin) is ListBoxItem item &&
+            list.ItemContainerGenerator.ItemFromContainer(item) is MediaItem media)
+            PlayMediaItem(list, media);
     }
 
     private void MediaKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && Files.SelectedIndex >= 0)
+        if (e.Key == Key.Enter && sender is ListBox { SelectedItem: MediaItem media } list)
         {
-            StartFolder(Files.SelectedIndex);
             e.Handled = true;
+            PlayMediaItem(list, media);
         }
     }
 
-    private void FullscreenKeyDown(object sender, KeyEventArgs e)
+    private void PlayMediaItem(ListBox list, MediaItem media)
     {
-        if (Keyboard.Modifiers == ModifierKeys.None &&
+        if (list == SearchResults)
+            PlaySearchResult(media);
+        else
+            StartFolder(TrackIndex(_folderFiles, media.Path));
+    }
+
+    private void WindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_fullscreen && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+                ShowSearch();
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None &&
             (e.Key == Key.F11 && FullscreenButton.IsEnabled || e.Key == Key.Escape && _fullscreen))
         {
             e.Handled = true;
@@ -424,6 +501,26 @@ public partial class MainWindow : Window
 
     private void StartFolder(int row) => StartPlayback(null, row);
 
+    private void PlaySearchResult(MediaItem media)
+    {
+        var row = TrackIndex(_folderFiles, media.Path);
+        if (row >= 0)
+        {
+            StartFolder(row);
+            return;
+        }
+
+        foreach (var playlist in GetPlaylistPanel().SavedPlaylists)
+        {
+            row = TrackIndex(playlist.Files, media.Path);
+            if (row >= 0)
+            {
+                StartPlayback(playlist, row);
+                return;
+            }
+        }
+    }
+
     private void StartPlayback(Playlist? playlist, int row)
         => StartQueue(playlist, playlist?.Files ?? _folderFiles, row);
 
@@ -448,7 +545,9 @@ public partial class MainWindow : Window
     {
         if (!_active || _fullscreen)
             return _active;
-        if (!IsPlaylistView)
+        if (_libraryView == LibraryView.Search)
+            return SelectedLibraryTrack is not { } result || SameTrack(result.Path, _current);
+        if (_libraryView == LibraryView.Folder)
             return Files.SelectedIndex < 0 || _playingPlaylist is null && _queue.Current == Files.SelectedIndex;
         if (_playlistPanel?.OpenedPlaylist is not { } playlist)
             return true;
@@ -471,9 +570,15 @@ public partial class MainWindow : Window
 
     private void PlayLibrarySelection()
     {
+        if (_libraryView == LibraryView.Search)
+        {
+            if (SelectedLibraryTrack is { } result)
+                PlaySearchResult(result);
+            return;
+        }
         if (TryResume())
             return;
-        if (!IsPlaylistView)
+        if (_libraryView == LibraryView.Folder)
             StartFolder(Files.SelectedIndex);
         else if (_playlistPanel?.OpenedPlaylist is { } playlist)
             StartPlayback(playlist, _playlistPanel.SelectedTrackIndex);
@@ -484,8 +589,8 @@ public partial class MainWindow : Window
         if (!_resumePending || _session.Track is not { } track)
             return false;
 
-        var playlist = IsPlaylistView ? _playlistPanel?.OpenedPlaylist : null;
-        var selected = IsPlaylistView ? _playlistPanel?.SelectedTrack : Files.SelectedItem as MediaItem;
+        var playlist = _libraryView == LibraryView.Playlists ? _playlistPanel?.OpenedPlaylist : null;
+        var selected = SelectedLibraryTrack;
         if ((selected is not null && !SameTrack(selected.Path, track)) ||
             (playlist is not null && TrackIndex(playlist.Files, track) < 0))
             return false;
@@ -507,7 +612,7 @@ public partial class MainWindow : Window
 
     private static bool SameTrack(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
-    private void FolderSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void MediaSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded)
             UpdatePlayButton();
@@ -585,6 +690,12 @@ public partial class MainWindow : Window
             }
             else
                 _playlistPanel?.SelectPlayingTrack(_playingPlaylist, index);
+            if (_libraryView == LibraryView.Search)
+            {
+                SearchResults.SelectedItem = SearchResults.Items.Cast<MediaItem>().FirstOrDefault(item => SameTrack(item.Path, path));
+                if (SearchResults.SelectedItem is { } result)
+                    SearchResults.ScrollIntoView(result);
+            }
             if (File.Exists(path))
             {
                 try

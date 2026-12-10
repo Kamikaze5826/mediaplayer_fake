@@ -4,7 +4,7 @@
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
         Style="{StaticResource AppWindow}" Title="MP34" Width="1140" Height="748" MinWidth="760" MinHeight="620"
         Icon="Assets/Disc.png" WindowStartupLocation="CenterScreen" Loaded="WindowLoaded" Closing="WindowClosing"
-        PreviewKeyDown="FullscreenKeyDown">
+        PreviewKeyDown="WindowKeyDown">
     <Grid x:Name="PlayerLayout" Margin="24,18,24,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -46,14 +46,22 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <UniformGrid Columns="2" Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
                         <Button x:Name="FolderFilesButton" Content="Tệp trong thư mục" Click="OpenFolderList"
-                                Style="{StaticResource Primary}" Margin="0,0,4,0" Padding="6,5"/>
-                        <Button x:Name="PlaylistsButton" Content="Playlist" Click="OpenPlaylists" Margin="4,0,0,0" Padding="6,5"/>
-                    </UniformGrid>
+                                Style="{StaticResource Primary}" Margin="0,0,6,0" Padding="8,5"/>
+                        <Button Grid.Column="1" x:Name="PlaylistsButton" Content="Playlist" Click="OpenPlaylists"
+                                Margin="0,0,6,0" Padding="4,5"/>
+                        <Button Grid.Column="2" x:Name="SearchButton" Content="Tìm kiếm" Click="OpenSearch"
+                                Margin="0" Padding="4,5" ToolTip="Ctrl+F"/>
+                    </Grid>
                     <Grid x:Name="FolderFilesView" Grid.Row="1">
                         <ListBox x:Name="Files" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
-                                 KeyDown="MediaKeyDown" SelectionChanged="FolderSelectionChanged"
+                                 KeyDown="MediaKeyDown" SelectionChanged="MediaSelectionChanged"
                                  AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
                         <TextBlock Text="Mở tệp MP3, MP4 hoặc chọn một thư mục." TextAlignment="Center" TextWrapping="Wrap"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" IsHitTestVisible="False">
@@ -72,6 +80,34 @@
                     </Grid>
                     <ContentControl x:Name="PlaylistHost" Grid.Row="1" Visibility="Collapsed"
                                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                    <DockPanel x:Name="SearchView" Grid.Row="1" Visibility="Collapsed">
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="128"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <Label Content="Tên tệp" Target="{Binding ElementName=SearchText}" Padding="0,0,0,4"/>
+                                <TextBox x:Name="SearchText" TextChanged="SearchTextChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <Label Content="Loại tệp" Target="{Binding ElementName=SearchType}" Padding="0,0,0,4"/>
+                                <ComboBox x:Name="SearchType" SelectedIndex="0" SelectionChanged="SearchTypeChanged">
+                                    <ComboBoxItem Content="Tất cả"/>
+                                    <ComboBoxItem Content="Nhạc MP3" Tag="MP3"/>
+                                    <ComboBoxItem Content="Video MP4" Tag="MP4"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <ListBox x:Name="SearchResults" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
+                                     KeyDown="MediaKeyDown" SelectionChanged="MediaSelectionChanged"
+                                     AutomationProperties.Name="Kết quả tìm kiếm"/>
+                            <TextBlock x:Name="EmptySearch" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Margin="14" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"/>
+                        </Grid>
+                    </DockPanel>
                 </Grid>
             </Border>
             <Border x:Name="VideoPanel" Grid.Column="2" CornerRadius="18" ClipToBounds="True" Background="Black">
@@ -80,7 +116,7 @@
                         <!-- A nonzero alpha keeps the foreground window responsive to mouse movement. -->
                         <Grid x:Name="FullscreenOverlay" Background="#01000000" Visibility="Collapsed"
                               Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
-                              PreviewKeyDown="FullscreenKeyDown" PreviewMouseMove="FullscreenMouseActivity"
+                              PreviewKeyDown="WindowKeyDown" PreviewMouseMove="FullscreenMouseActivity"
                               PreviewMouseDown="FullscreenMouseActivity" PreviewMouseUp="FullscreenMouseActivity"
                               PreviewMouseWheel="FullscreenMouseActivity">
                             <Grid.Resources>

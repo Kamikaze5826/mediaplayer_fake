@@ -177,6 +177,8 @@
                                     ToolTip="Bài sau" AutomationProperties.Name="Bài sau" Click="Next"/>
                             <ToggleButton x:Name="Shuffle" Style="{StaticResource ShuffleButton}" Content="{StaticResource ShuffleIcon}"
                                           ToolTip="Ngẫu nhiên" AutomationProperties.Name="Ngẫu nhiên" Click="ShuffleChanged"/>
+                            <Button x:Name="RepeatButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource RepeatIcon}"
+                                    ToolTip="Tắt lặp" AutomationProperties.Name="Tắt lặp" Click="ChangeRepeat"/>
                             <Button x:Name="VolumeButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource VolumeIcon}"
                                     ToolTip="Tắt tiếng" AutomationProperties.Name="Tắt tiếng" Click="ToggleMute"/>
                             <Slider x:Name="Volume" Width="85" Minimum="0" Maximum="100" Value="80" ValueChanged="VolumeChanged"

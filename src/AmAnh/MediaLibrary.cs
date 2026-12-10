@@ -68,6 +68,8 @@ public sealed class PlaylistStore(string folder)
     }
 }
 
+internal enum RepeatMode { Off, All, One }
+
 public sealed class PlaybackQueue(Random? random = null)
 {
     private readonly Random _random = random ?? Random.Shared;
@@ -77,6 +79,7 @@ public sealed class PlaybackQueue(Random? random = null)
     private int _count;
     public int Current { get; private set; } = -1;
     public bool Shuffle { get; private set; }
+    internal RepeatMode Repeat { get; set; }
 
     public void Reset(int count, int current = -1)
     {
@@ -120,7 +123,7 @@ public sealed class PlaybackQueue(Random? random = null)
         if (!Shuffle)
         {
             if (Current + 1 >= _count)
-                return -1;
+                return Repeat == RepeatMode.All ? Current = 0 : -1;
             return ++Current;
         }
 
@@ -141,6 +144,8 @@ public sealed class PlaybackQueue(Random? random = null)
             return -1;
         return Current = _history[--_historyPosition];
     }
+
+    internal int NextAfterTrack() => Repeat == RepeatMode.One && Current >= 0 ? Current : Next();
 
     private void Refill(int exclude, int avoidFirst = -1)
     {

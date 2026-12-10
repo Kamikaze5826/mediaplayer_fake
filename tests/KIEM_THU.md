@@ -6,6 +6,7 @@ Từ thư mục gốc, chạy `dotnet run --project tests/AmAnh.Tests -c Release
 | --- | --- |
 | Quét thư mục Unicode có MP3, MP4 và TXT | Hiện MP3/MP4 đúng thứ tự, bỏ qua TXT |
 | Hàng đợi thường và ngẫu nhiên | Chuyển đúng mục, không lặp mục trong mỗi lượt ngẫu nhiên, lịch sử bài trước hoạt động |
+| Chuyển chế độ lặp trên thanh điều khiển | Lặp một bài về đầu bài và hiện số 1, lặp danh sách quay lại bài đầu, tắt lặp dừng cuối danh sách khi phát theo thứ tự |
 | Phát MP3 → MP4 → MP3 trong cửa sổ WPF | Tự chuyển cả hai chiều, MP3 có tên bài và MP4 có đầu ra video |
 | Bật và thoát toàn màn hình khi phát MP4 | Giữ vị trí phát, hiện thanh biểu tượng, tự ẩn khi chuột đứng yên, hiện lại khi di chuột và khôi phục giao diện khi thoát |
 | Tạm dừng, phát tiếp, tua và chỉnh âm lượng | LibVLC cập nhật trạng thái, vị trí và âm lượng |

@@ -7,6 +7,9 @@
     <Geometry x:Key="VolumeIcon">M 3,9 H 7 L 12,5 V 19 L 7,15 H 3 Z M 14,9 A 3,3 0 0 1 14,15 L 14,17 A 5,5 0 0 0 14,7 Z M 14,5 A 7,7 0 0 1 14,19 L 14,21 A 9,9 0 0 0 14,3 Z</Geometry>
     <Geometry x:Key="MuteIcon">M 3,9 H 7 L 12,5 V 19 L 7,15 H 3 Z M 15,9 L 17,11 L 19,9 L 20,10 L 18,12 L 20,14 L 19,15 L 17,13 L 15,15 L 14,14 L 16,12 L 14,10 Z</Geometry>
     <Geometry x:Key="ShuffleIcon">M 3,6 H 7 L 17,16 H 19 V 13 L 23,17 L 19,21 V 18 H 16 L 6,8 H 3 Z M 3,16 H 6 L 9,13 L 10.5,14.5 L 7,18 H 3 Z M 12.5,9.5 L 16,6 H 19 V 3 L 23,7 L 19,11 V 8 H 17 L 14,11 Z</Geometry>
+    <Geometry x:Key="RepeatIcon">M 2,12 V 9 A 4,4 0 0 1 6,5 H 17 V 2 L 22,6 L 17,10 V 7 H 6 A 2,2 0 0 0 4,9 V 12 Z M 22,12 V 15 A 4,4 0 0 1 18,19 H 7 V 22 L 2,18 L 7,14 V 17 H 18 A 2,2 0 0 0 20,15 V 12 Z</Geometry>
+    <CombinedGeometry x:Key="RepeatOneIcon" GeometryCombineMode="Union" Geometry1="{StaticResource RepeatIcon}"
+                      Geometry2="M 9,10 L 12,8 H 13 V 14 H 15 V 16 H 9 V 14 H 11 V 11 L 10,12 Z"/>
     <Geometry x:Key="FullscreenIcon">M 3,3 H 9 V 5 H 5 V 9 H 3 Z M 15,3 H 21 V 9 H 19 V 5 H 15 Z M 3,15 H 5 V 19 H 9 V 21 H 3 Z M 19,15 H 21 V 21 H 15 V 19 H 19 Z</Geometry>
     <Geometry x:Key="ExitFullscreenIcon">M 7,3 H 9 V 9 H 3 V 7 H 7 Z M 15,3 H 17 V 7 H 21 V 9 H 15 Z M 3,15 H 9 V 21 H 7 V 17 H 3 Z M 15,15 H 21 V 17 H 17 V 21 H 15 Z</Geometry>
 

@@ -18,6 +18,8 @@ MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau m�
 4. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.
 5. Chọn **Tìm kiếm** hoặc nhấn **Ctrl+F** để tìm theo tên tệp trong thư mục đang mở và các playlist đã lưu. Có thể nhập tiếng Việt có dấu hoặc không dấu, rồi lọc **Nhạc MP3** hoặc **Video MP4**. Nhấp đúp vào kết quả hoặc chọn kết quả và nhấn **Enter** để phát.
 
+Bấm biểu tượng hai mũi tên vòng cạnh nút **Ngẫu nhiên** để đổi chế độ **Tắt lặp → Lặp danh sách → Lặp một bài**. Biểu tượng đổi màu khi bật lặp và hiện số **1** khi lặp bài đang phát.
+
 ## Phím tắt
 
 | Phím | Thao tác |

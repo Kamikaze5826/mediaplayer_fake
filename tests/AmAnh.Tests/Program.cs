@@ -57,6 +57,17 @@ internal static class Program
         Check(queue.Previous() == cycle[^1] && queue.Next() == next, "Lịch sử shuffle");
         queue.Reset(1, 0);
         Check(queue.Next() == 0 && queue.Next() == 0 && queue.Previous() == -1, "Shuffle một tệp");
+        queue.Repeat = RepeatMode.One;
+        queue.Reset(3, 1);
+        Check(queue.NextAfterTrack() == 1 && queue.Next() != 1, "Lặp một bài khi phát ngẫu nhiên và vẫn chuyển bài thủ công");
+        queue.SetShuffle(false);
+        queue.Repeat = RepeatMode.All;
+        queue.Reset(3, 2);
+        Check(queue.NextAfterTrack() == 0 && queue.NextAfterTrack() == 1, "Lặp danh sách theo thứ tự");
+        queue.Reset(1, 0);
+        Check(queue.NextAfterTrack() == 0, "Lặp danh sách chỉ có một tệp");
+        queue.Reset(0);
+        Check(queue.NextAfterTrack() == -1, "Danh sách rỗng ở chế độ lặp");
 
         Check(MediaTime.TryParse("1:02:03,125", out var time) &&
               MediaTime.Format(time, true) == "01:02:03.125", "Mốc có phần lẻ");
@@ -323,7 +334,25 @@ internal static class Program
                 await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying, "MP4 tự chuyển sang MP3");
                 Check(windowedControls.Children.Contains(controls) && !fullscreen.IsEnabled,
                     "Trở về giao diện thường khi chuyển sang MP3");
-                await WaitFor(() => status.Text.Contains("Đã hết"), "Dừng cuối danh sách");
+                var repeat = (Button)window.FindName("RepeatButton");
+                await ChangeRepeat("Lặp danh sách");
+                await ChangeRepeat("Lặp một bài");
+                Check(ReferenceEquals(repeat.Content, window.FindResource("RepeatOneIcon")), "Biểu tượng lặp một bài có số 1");
+                await WaitFor(() => player.Time >= 1300, "Bài cuối đang phát trước khi lặp");
+                await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying && player.Time is >= 0 and < 600,
+                    "Lặp một bài phát lại bài cuối từ đầu");
+                await ChangeRepeat("Tắt lặp");
+                await ChangeRepeat("Lặp danh sách");
+                await WaitFor(() => list.SelectedIndex == 0 && player.IsPlaying, "Lặp danh sách quay lại bài đầu");
+                await ChangeRepeat("Lặp một bài");
+                await ChangeRepeat("Tắt lặp");
+                await WaitFor(() => status.Text.Contains("Đã hết"), "Tắt lặp dừng cuối danh sách");
+
+                async Task ChangeRepeat(string label)
+                {
+                    Invoke(repeat);
+                    await WaitFor(() => Equals(repeat.ToolTip, label), $"Đổi chế độ lặp sang {label}");
+                }
 
                 var panel = await OpenPlaylistPanel(window);
                 var playlists = (ItemsControl)panel.FindName("Playlists");

@@ -745,12 +745,39 @@ public partial class MainWindow : Window
 
     private void ShuffleChanged(object sender, RoutedEventArgs e) => _queue.SetShuffle(Shuffle.IsChecked == true);
 
+    private void ChangeRepeat(object sender, RoutedEventArgs e)
+    {
+        _queue.Repeat = _queue.Repeat switch
+        {
+            RepeatMode.Off => RepeatMode.All,
+            RepeatMode.All => RepeatMode.One,
+            _ => RepeatMode.Off
+        };
+        var (icon, label) = _queue.Repeat switch
+        {
+            RepeatMode.All => ("RepeatIcon", "Lặp danh sách"),
+            RepeatMode.One => ("RepeatOneIcon", "Lặp một bài"),
+            _ => ("RepeatIcon", "Tắt lặp")
+        };
+        if (_queue.Repeat == RepeatMode.Off)
+        {
+            RepeatButton.ClearValue(BackgroundProperty);
+            RepeatButton.ClearValue(ForegroundProperty);
+        }
+        else
+        {
+            RepeatButton.SetResourceReference(BackgroundProperty, "Selected");
+            RepeatButton.SetResourceReference(ForegroundProperty, "Accent");
+        }
+        SetButtonIcon(RepeatButton, icon, label);
+    }
+
     private static HashSet<string> NewAttemptSet() => new(StringComparer.OrdinalIgnoreCase);
 
     private void Advance(int index, HashSet<string> attempted, bool backwards = false)
     {
         StopCurrent();
-        // A retry can cross a shuffle boundary. Allow a full new pass to reach untried files.
+        // A retry can cross a repeat or shuffle boundary. Allow a full pass to reach untried files.
         var remainingChecks = 2L * _playingFiles.Length;
         while (index >= 0 && remainingChecks-- > 0)
         {
@@ -839,7 +866,7 @@ public partial class MainWindow : Window
         else
         {
             _session = _session with { PositionMilliseconds = 0 };
-            Advance(_queue.Next(), NewAttemptSet());
+            Advance(_queue.NextAfterTrack(), NewAttemptSet());
         }
     }
 

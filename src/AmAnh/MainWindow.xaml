@@ -45,14 +45,15 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Margin="0,0,0,10">
-                        <Button DockPanel.Dock="Right" x:Name="PlaylistsButton" Content="Playlist…" Click="OpenPlaylists"
-                                Margin="8,0,0,0" AutomationProperties.Name="Mở cửa sổ playlist"/>
-                        <TextBlock Text="Tệp trong thư mục" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <Grid Grid.Row="1">
+                    <UniformGrid Columns="2" Margin="0,0,0,10">
+                        <Button x:Name="FolderFilesButton" Content="Tệp trong thư mục" Click="OpenFolderList"
+                                Style="{StaticResource Primary}" Margin="0,0,4,0" Padding="6,5"/>
+                        <Button x:Name="PlaylistsButton" Content="Playlist" Click="OpenPlaylists" Margin="4,0,0,0" Padding="6,5"/>
+                    </UniformGrid>
+                    <Grid x:Name="FolderFilesView" Grid.Row="1">
                         <ListBox x:Name="Files" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
-                                 KeyDown="MediaKeyDown" AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
+                                 KeyDown="MediaKeyDown" SelectionChanged="FolderSelectionChanged"
+                                 AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
                         <TextBlock Text="Mở thư mục để xem tệp MP3 và MP4." TextAlignment="Center" TextWrapping="Wrap"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" IsHitTestVisible="False">
                             <TextBlock.Style>
@@ -68,14 +69,23 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
+                    <ContentControl x:Name="PlaylistHost" Grid.Row="1" Visibility="Collapsed"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </Grid>
             </Border>
             <Border x:Name="VideoPanel" Grid.Column="2" CornerRadius="18" ClipToBounds="True" Background="Black">
                 <Grid>
                     <vlc:VideoView x:Name="Video" Visibility="Collapsed">
-                        <Button x:Name="ExitFullscreenButton" Content="Thoát toàn màn hình" ToolTip="Esc hoặc F11"
-                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
-                                Visibility="Collapsed" Click="ToggleFullscreen" PreviewKeyDown="FullscreenKeyDown"/>
+                        <!-- A nonzero alpha keeps the foreground window responsive to mouse movement. -->
+                        <Grid x:Name="FullscreenOverlay" Background="#01000000" Visibility="Collapsed"
+                              Focusable="True" KeyboardNavigation.TabNavigation="Cycle"
+                              PreviewKeyDown="FullscreenKeyDown" PreviewMouseMove="FullscreenMouseActivity"
+                              PreviewMouseDown="FullscreenMouseActivity" PreviewMouseUp="FullscreenMouseActivity"
+                              PreviewMouseWheel="FullscreenMouseActivity">
+                            <Grid.Resources>
+                                <ResourceDictionary Source="Themes/Dark.xaml"/>
+                            </Grid.Resources>
+                        </Grid>
                     </vlc:VideoView>
                     <Grid x:Name="TrackCard" ClipToBounds="True">
                         <Grid.Background>
@@ -106,48 +116,44 @@
                 </Grid>
             </Border>
         </Grid>
-        <Border x:Name="PlaybackControls" Grid.Row="2" Margin="0,16,0,0" Style="{StaticResource Card}" Padding="16,10,16,13">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+        <Grid x:Name="WindowedControls" Grid.Row="2">
+            <Border x:Name="PlaybackControls" Margin="0,16,0,0" VerticalAlignment="Bottom"
+                    Style="{StaticResource Card}" Padding="16,8,16,8">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="67"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="67"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="Elapsed" Text="00:00:00" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
-                               FontFamily="Consolas" FontSize="13"/>
-                    <Slider Grid.Column="1" x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsEnabled="False"
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Slider x:Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" IsEnabled="False"
                             IsMoveToPointEnabled="True" ValueChanged="SeekChanged" AutomationProperties.Name="Vị trí phát"
-                            PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd"
-                            LostMouseCapture="SeekCaptureLost"/>
-                    <TextBlock Grid.Column="2" x:Name="Total" Text="00:00:00" TextAlignment="Right" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" FontFamily="Consolas" FontSize="13"/>
-                    <Button Grid.Column="3" x:Name="FullscreenButton" Content="Toàn màn hình" ToolTip="F11"
-                            Margin="12,0,0,0" IsEnabled="False" Click="ToggleFullscreen"/>
+                            PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd" LostMouseCapture="SeekCaptureLost"/>
+                    <DockPanel Grid.Row="1" Margin="0,2,0,0" LastChildFill="False">
+                        <Button DockPanel.Dock="Right" x:Name="FullscreenButton" Style="{StaticResource PlaybackButton}"
+                                Content="{StaticResource FullscreenIcon}" AutomationProperties.Name="Toàn màn hình" ToolTip="F11"
+                                Margin="0" IsEnabled="False" Click="ToggleFullscreen"/>
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <Button x:Name="PreviousButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource PreviousIcon}"
+                                    ToolTip="Bài trước" AutomationProperties.Name="Bài trước" Click="Previous"/>
+                            <Button x:Name="PlayButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource PlayIcon}"
+                                    ToolTip="Phát" AutomationProperties.Name="Phát" Click="TogglePlayback"/>
+                            <Button x:Name="NextButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource NextIcon}"
+                                    ToolTip="Bài sau" AutomationProperties.Name="Bài sau" Click="Next"/>
+                            <ToggleButton x:Name="Shuffle" Style="{StaticResource ShuffleButton}" Content="{StaticResource ShuffleIcon}"
+                                          ToolTip="Ngẫu nhiên" AutomationProperties.Name="Ngẫu nhiên" Click="ShuffleChanged"/>
+                            <Button x:Name="VolumeButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource VolumeIcon}"
+                                    ToolTip="Tắt tiếng" AutomationProperties.Name="Tắt tiếng" Click="ToggleMute"/>
+                            <Slider x:Name="Volume" Width="85" Minimum="0" Maximum="100" Value="80" ValueChanged="VolumeChanged"
+                                    IsMoveToPointEnabled="True" AutomationProperties.Name="Âm lượng" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="VolumeText" Text="80%" Margin="8,0,12,0" VerticalAlignment="Center"
+                                       FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontFamily="Consolas" FontSize="13">
+                                <Run x:Name="Elapsed" Text="00:00:00"/><Run Text=" / "/><Run x:Name="Total" Text="00:00:00"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
                 </Grid>
-                <DockPanel Grid.Row="1" Margin="0,8,0,0" LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                        <Button x:Name="PreviousButton" Content="Bài trước" Click="Previous"/>
-                        <Button x:Name="PlayButton" Style="{StaticResource Primary}" Content="Phát" Click="Play" MinWidth="66"/>
-                        <Button x:Name="PauseButton" Content="Tạm dừng" Click="Pause"/>
-                        <Button x:Name="NextButton" Content="Bài sau" Click="Next"/>
-                        <CheckBox x:Name="Shuffle" Content="Ngẫu nhiên" VerticalAlignment="Center" Margin="4,0,0,0" Click="ShuffleChanged"/>
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Âm lượng" VerticalAlignment="Center" Margin="0,0,9,0" Foreground="{DynamicResource Muted}"/>
-                        <Slider x:Name="Volume" Width="85" Minimum="0" Maximum="100" Value="80" ValueChanged="VolumeChanged"
-                                IsMoveToPointEnabled="True" AutomationProperties.Name="Âm lượng" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="VolumeText" Text="80%" Width="38" TextAlignment="Right" VerticalAlignment="Center"
-                                   FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource Muted}"/>
-                    </StackPanel>
-                </DockPanel>
-            </Grid>
-        </Border>
+            </Border>
+        </Grid>
         <StackPanel x:Name="StatusPanel" Grid.Row="3" Margin="3,9,3,0">
             <TextBlock x:Name="Status" Text="Sẵn sàng" Foreground="{DynamicResource Muted}"
                        FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>

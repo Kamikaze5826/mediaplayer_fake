@@ -26,6 +26,7 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="13,5"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="Margin" Value="0,0,6,0"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -36,7 +37,7 @@
                         <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"/>
                         <Border x:Name="HoverOverlay" Background="{DynamicResource Hover}" CornerRadius="9" Opacity="0"/>
-                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center"
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center" RecognizesAccessKey="True"/>
                     </Grid>
                     <ControlTemplate.Triggers>

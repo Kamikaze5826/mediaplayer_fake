@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -13,10 +14,10 @@ public partial class MainWindow : Window
 {
     private readonly PlaylistStore _store;
     private readonly AppearanceStore _appearance;
-    private Playlist[] _playlists = [];
-    private string? _playlistLoadError;
+    private PlaylistPanel? _playlistPanel;
     private readonly PlaybackQueue _queue = new();
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _fullscreenControlsTimer;
     private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _scan;
     private string[] _folderFiles = [];
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private bool _active;
     private bool _fullscreen;
     private WindowState _windowStateBeforeFullscreen;
+    private double _volumeBeforeMute = 80;
     private int _attempt;
     private LibVLC? _vlc;
     private MediaPlayer? _player;
@@ -51,6 +53,8 @@ public partial class MainWindow : Window
         ThemePicker.SelectedIndex = dark ? 1 : 0;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += (_, _) => UpdatePlayer();
+        _fullscreenControlsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _fullscreenControlsTimer.Tick += HideFullscreenControls;
     }
 
     private void ThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -68,11 +72,6 @@ public partial class MainWindow : Window
 
     private void WindowLoaded(object sender, RoutedEventArgs e)
     {
-        try { _playlists = _store.Load(); }
-        catch (Exception ex)
-        {
-            _playlistLoadError = $"Không tải được playlist: {ex.Message}";
-        }
         try
         {
             Core.Initialize();
@@ -84,7 +83,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowError($"Không khởi động được LibVLC: {ex.Message}");
-            PlayButton.IsEnabled = PauseButton.IsEnabled = PreviousButton.IsEnabled = NextButton.IsEnabled = false;
+            PlayButton.IsEnabled = PreviousButton.IsEnabled = NextButton.IsEnabled = false;
         }
     }
 
@@ -92,6 +91,7 @@ public partial class MainWindow : Window
     {
         _closing.Cancel();
         _timer.Stop();
+        _fullscreenControlsTimer.Stop();
         StopCurrent();
         Video.MediaPlayer = null;
         _player?.Dispose();
@@ -117,6 +117,7 @@ public partial class MainWindow : Window
             scan.Token.ThrowIfCancellationRequested();
             _folderFiles = files;
             Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
+            ShowLibrary(false);
             if (_playingPlaylist is null && (_active || _playingFiles.Length > 0))
                 UpdatePlaybackFiles(files);
             Status.Text = _folderFiles.Length == 0 ? "Thư mục không có tệp MP3 hoặc MP4." :
@@ -137,15 +138,38 @@ public partial class MainWindow : Window
 
     private void OpenPlaylists(object sender, RoutedEventArgs e)
     {
-        var dialog = new PlaylistWindow(_playlists, _playingPlaylist, _playlistLoadError, SavePlaylists) { Owner = this };
-        if (dialog.ShowDialog() == true && dialog.PlayRequest is { } request)
-            StartPlayback(request.Playlist, request.Row);
+        if (_playlistPanel is null)
+        {
+            Playlist[] playlists = [];
+            string? loadError = null;
+            try { playlists = _store.Load(); }
+            catch (Exception ex) { loadError = $"Không tải được playlist: {ex.Message}"; }
+            _playlistPanel = new PlaylistPanel(playlists, loadError, SavePlaylists, StartPlayback);
+            _playlistPanel.TrackSelectionChanged += (_, _) => UpdatePlayButton();
+            PlaylistHost.Content = _playlistPanel;
+        }
+        _playlistPanel.ShowIndex();
+        ShowLibrary(true);
+    }
+
+    private void OpenFolderList(object sender, RoutedEventArgs e) => ShowLibrary(false);
+
+    private bool IsPlaylistView => PlaylistHost.Visibility == Visibility.Visible;
+
+    private void ShowLibrary(bool showPlaylists)
+    {
+        FolderFilesView.Visibility = showPlaylists ? Visibility.Collapsed : Visibility.Visible;
+        PlaylistHost.Visibility = showPlaylists ? Visibility.Visible : Visibility.Collapsed;
+        var selected = showPlaylists ? PlaylistsButton : FolderFilesButton;
+        var other = showPlaylists ? FolderFilesButton : PlaylistsButton;
+        selected.SetResourceReference(StyleProperty, "Primary");
+        other.ClearValue(StyleProperty);
+        UpdatePlayButton();
     }
 
     private void SavePlaylists(Playlist[] playlists, Playlist? previous, Playlist? replacement)
     {
         _store.Save(playlists);
-        _playlists = playlists;
         if (previous is null || !ReferenceEquals(_playingPlaylist, previous))
             return;
 
@@ -169,7 +193,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var dialog = new ExportWindow(MediaExporter.Discover(), (Files.SelectedItem as MediaItem)?.Path ?? _current,
+            var selected = IsPlaylistView ? _playlistPanel?.SelectedTrack : Files.SelectedItem as MediaItem;
+            var dialog = new ExportWindow(MediaExporter.Discover(), selected?.Path ?? _current,
                 source => _active && string.Equals(source, _current, StringComparison.OrdinalIgnoreCase) && _player!.Time >= 0
                     ? TimeSpan.FromMilliseconds(_player.Time) : null) { Owner = this };
             dialog.ShowDialog();
@@ -198,13 +223,41 @@ public partial class MainWindow : Window
 
     private void FullscreenKeyDown(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.None ||
-            !(e.Key == Key.F11 && FullscreenButton.IsEnabled || e.Key == Key.Escape && _fullscreen))
+        if (Keyboard.Modifiers == ModifierKeys.None &&
+            (e.Key == Key.F11 && FullscreenButton.IsEnabled || e.Key == Key.Escape && _fullscreen))
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+                SetFullscreen(!_fullscreen);
+        }
+        else if (_fullscreen)
+        {
+            ShowFullscreenControls();
+        }
+    }
+
+    private void FullscreenMouseActivity(object sender, MouseEventArgs e)
+    {
+        if (_fullscreen)
+            ShowFullscreenControls();
+    }
+
+    private void ShowFullscreenControls()
+    {
+        PlaybackControls.Visibility = Visibility.Visible;
+        _fullscreenControlsTimer.Stop();
+        _fullscreenControlsTimer.Start();
+    }
+
+    private void HideFullscreenControls(object? sender, EventArgs e)
+    {
+        if (Mouse.Captured is DependencyObject captured && PlaybackControls.IsAncestorOf(captured))
             return;
 
-        e.Handled = true;
-        if (!e.IsRepeat)
-            SetFullscreen(!_fullscreen);
+        _fullscreenControlsTimer.Stop();
+        if (PlaybackControls.IsKeyboardFocusWithin)
+            FullscreenOverlay.Focus();
+        PlaybackControls.Visibility = Visibility.Collapsed;
     }
 
     private void ToggleFullscreen(object sender, RoutedEventArgs e) => SetFullscreen(!_fullscreen);
@@ -229,18 +282,36 @@ public partial class MainWindow : Window
             WindowState = _windowStateBeforeFullscreen;
         }
 
-        Header.Visibility = FolderPanel.Visibility = PlaybackControls.Visibility = StatusPanel.Visibility =
+        Header.Visibility = FolderPanel.Visibility = StatusPanel.Visibility =
             fullscreen ? Visibility.Collapsed : Visibility.Visible;
         FolderColumn.MinWidth = fullscreen ? 0 : 306;
         FolderColumn.Width = fullscreen ? new GridLength(0) : new GridLength(0.9, GridUnitType.Star);
         VideoGap.Width = new GridLength(fullscreen ? 0 : 18);
         PlayerLayout.Margin = fullscreen ? new Thickness(0) : new Thickness(24, 18, 24, 14);
         VideoPanel.CornerRadius = new CornerRadius(fullscreen ? 0 : 18);
-        ExitFullscreenButton.Visibility = fullscreen ? Visibility.Visible : Visibility.Collapsed;
+        SetButtonIcon(FullscreenButton, fullscreen ? "ExitFullscreenIcon" : "FullscreenIcon",
+            fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình", fullscreen ? "Esc hoặc F11" : "F11");
+        UpdatePlayButton();
         if (fullscreen)
-            Focus();
+        {
+            WindowedControls.Children.Remove(PlaybackControls);
+            FullscreenOverlay.Children.Add(PlaybackControls);
+            PlaybackControls.Margin = new Thickness(20, 0, 20, 16);
+            FullscreenOverlay.Visibility = Visibility.Visible;
+            ShowFullscreenControls();
+            if (!FullscreenOverlay.Focus())
+                Focus();
+        }
         else
+        {
+            _fullscreenControlsTimer.Stop();
+            FullscreenOverlay.Children.Remove(PlaybackControls);
+            FullscreenOverlay.Visibility = Visibility.Collapsed;
+            WindowedControls.Children.Add(PlaybackControls);
+            PlaybackControls.Margin = new Thickness(0, 16, 0, 0);
+            PlaybackControls.Visibility = Visibility.Visible;
             FullscreenButton.Focus();
+        }
     }
 
     private void SetVideoVisible(bool visible)
@@ -266,37 +337,62 @@ public partial class MainWindow : Window
             _playingFiles = files;
             _queue.Reset(_playingFiles.Length);
         }
-        if (playlist is not null)
-            Files.SelectedIndex = -1;
         ClearError();
         if (row >= 0)
             _queue.Select(row);
         Advance(row >= 0 ? row : _queue.Next(), NewAttemptSet());
     }
 
-    private void Play(object sender, RoutedEventArgs e)
+    private bool ControlsCurrentTrack()
     {
-        if (_active && (Files.SelectedIndex < 0 ||
-                        _playingPlaylist is null && _queue.Current == Files.SelectedIndex))
-        {
-            if (_paused)
-            {
-                _player!.SetPause(false);
-                _paused = false;
-                SetPlaybackStatus("Đang phát");
-            }
-            return;
-        }
-        StartFolder(Files.SelectedIndex);
+        if (!_active || _fullscreen)
+            return _active;
+        if (!IsPlaylistView)
+            return Files.SelectedIndex < 0 || _playingPlaylist is null && _queue.Current == Files.SelectedIndex;
+        if (_playlistPanel?.OpenedPlaylist is not { } playlist)
+            return true;
+        return ReferenceEquals(_playingPlaylist, playlist) &&
+            (_playlistPanel.SelectedTrackIndex < 0 || _queue.Current == _playlistPanel.SelectedTrackIndex);
     }
 
-    private void Pause(object sender, RoutedEventArgs e)
+    private void TogglePlayback(object sender, RoutedEventArgs e)
     {
-        if (!_active)
+        if (ControlsCurrentTrack())
+        {
+            _paused = !_paused;
+            _player!.SetPause(_paused);
+            SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
+            UpdatePlayButton();
             return;
-        _player!.SetPause(true);
-        _paused = true;
-        SetPlaybackStatus("Tạm dừng");
+        }
+        PlayLibrarySelection();
+    }
+
+    private void PlayLibrarySelection()
+    {
+        if (!IsPlaylistView)
+            StartFolder(Files.SelectedIndex);
+        else if (_playlistPanel?.OpenedPlaylist is { } playlist)
+            StartPlayback(playlist, _playlistPanel.SelectedTrackIndex);
+    }
+
+    private void FolderSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded)
+            UpdatePlayButton();
+    }
+
+    private void UpdatePlayButton()
+    {
+        var canPause = ControlsCurrentTrack() && !_paused;
+        SetButtonIcon(PlayButton, canPause ? "PauseIcon" : "PlayIcon", canPause ? "Tạm dừng" : "Phát");
+    }
+
+    private void SetButtonIcon(Button button, string resource, string label, string? tooltip = null)
+    {
+        button.Content = FindResource(resource);
+        button.ToolTip = tooltip ?? label;
+        AutomationProperties.SetName(button, label);
     }
 
     private void SetPlaybackStatus(string state)
@@ -310,7 +406,7 @@ public partial class MainWindow : Window
         if (_player is null)
             return;
         if (_playingPlaylist is null && _playingFiles.Length == 0)
-            StartFolder(Files.SelectedIndex);
+            PlayLibrarySelection();
         else
         {
             var next = _queue.Next();
@@ -355,6 +451,8 @@ public partial class MainWindow : Window
                 Files.SelectedIndex = index;
                 Files.ScrollIntoView(Files.SelectedItem);
             }
+            else
+                _playlistPanel?.SelectPlayingTrack(_playingPlaylist, index);
             if (File.Exists(path))
             {
                 try
@@ -399,6 +497,7 @@ public partial class MainWindow : Window
         _player.EncounteredError += _onError;
         if (!_player.Play(_media))
             throw new IOException("LibVLC không mở được tệp.");
+        UpdatePlayButton();
     }
 
     private void MediaFinished(int attempt, string path, HashSet<string> attempted, bool backwards, bool error)
@@ -426,6 +525,7 @@ public partial class MainWindow : Window
             _media = null;
         }
         _active = _paused = false;
+        UpdatePlayButton();
     }
 
     private void UpdatePlayer()
@@ -484,6 +584,22 @@ public partial class MainWindow : Window
             _player.Volume = (int)e.NewValue;
         if (VolumeText is not null)
             VolumeText.Text = $"{(int)e.NewValue}%";
+        if (VolumeButton is not null)
+        {
+            var muted = e.NewValue == 0;
+            SetButtonIcon(VolumeButton, muted ? "MuteIcon" : "VolumeIcon", muted ? "Bật tiếng" : "Tắt tiếng");
+        }
+    }
+
+    private void ToggleMute(object sender, RoutedEventArgs e)
+    {
+        if (Volume.Value > 0)
+        {
+            _volumeBeforeMute = Volume.Value;
+            Volume.Value = 0;
+        }
+        else
+            Volume.Value = _volumeBeforeMute;
     }
 
     private void ShowError(string message)

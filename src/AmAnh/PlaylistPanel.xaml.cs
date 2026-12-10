@@ -5,68 +5,103 @@ using Microsoft.Win32;
 
 namespace AmAnh;
 
-public partial class PlaylistWindow : Window
+public partial class PlaylistPanel : UserControl
 {
     private readonly Action<Playlist[], Playlist?, Playlist?> _save;
+    private readonly Action<Playlist, int> _play;
     private readonly bool _canEdit;
     private Playlist[] _playlists;
 
-    internal PlaylistWindow(Playlist[] playlists, Playlist? current, string? loadError,
-        Action<Playlist[], Playlist?, Playlist?> save)
+    internal PlaylistPanel(Playlist[] playlists, string? loadError,
+        Action<Playlist[], Playlist?, Playlist?> save, Action<Playlist, int> play)
     {
         _playlists = playlists;
         _save = save;
+        _play = play;
         _canEdit = loadError is null;
         InitializeComponent();
         CreateButton.IsEnabled = _canEdit;
-        var index = Array.FindIndex(playlists, playlist => ReferenceEquals(current, playlist));
-        RefreshPlaylists(Math.Max(0, index));
+        RefreshPlaylists();
         ShowError(loadError);
     }
 
-    internal (Playlist Playlist, int Row)? PlayRequest { get; private set; }
+    internal Playlist? OpenedPlaylist { get; private set; }
+    internal int SelectedTrackIndex => Files.SelectedIndex;
+    internal MediaItem? SelectedTrack => Files.SelectedItem as MediaItem;
+    internal event EventHandler? TrackSelectionChanged;
 
-    private Playlist? SelectedPlaylist => Playlists.SelectedItem as Playlist;
-
-    private void RefreshPlaylists(int index, int row = -1)
+    private void RefreshPlaylists()
     {
         Playlists.ItemsSource = _playlists;
-        Playlists.SelectedIndex = index < _playlists.Length ? index : -1;
-        if (row >= 0 && row < Files.Items.Count)
-        {
-            Files.SelectedIndex = row;
-            Files.ScrollIntoView(Files.SelectedItem);
-        }
-        UpdateButtons();
+        EmptyPlaylists.Visibility = _canEdit && _playlists.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void PlaylistChanged(object sender, SelectionChangedEventArgs e)
+    internal void ShowIndex()
     {
-        Files.ItemsSource = SelectedPlaylist?.Files.Select(path => new MediaItem(path)).ToArray();
-        UpdateButtons();
+        OpenedPlaylist = null;
+        Files.ItemsSource = null;
+        PlaylistTracks.Visibility = Visibility.Collapsed;
+        PlaylistIndex.Visibility = Visibility.Visible;
+        TrackSelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void FileChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
+    internal void SelectPlayingTrack(Playlist playlist, int row)
+    {
+        if (!ReferenceEquals(OpenedPlaylist, playlist) || row < 0 || row >= Files.Items.Count)
+            return;
+        Files.SelectedIndex = row;
+        Files.ScrollIntoView(Files.SelectedItem);
+    }
+
+    private void OpenPlaylist(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Playlist playlist })
+        {
+            ShowTracks(playlist);
+            BackButton.Focus();
+        }
+    }
+
+    private void GoBack(object sender, RoutedEventArgs e)
+    {
+        ShowIndex();
+        CreateButton.Focus();
+    }
+
+    private void ShowTracks(Playlist playlist, int row = -1)
+    {
+        OpenedPlaylist = playlist;
+        PlaylistTitle.Text = playlist.Name;
+        Files.ItemsSource = playlist.Files.Select(path => new MediaItem(path)).ToArray();
+        SelectPlayingTrack(playlist, row);
+        PlaylistIndex.Visibility = Visibility.Collapsed;
+        PlaylistTracks.Visibility = Visibility.Visible;
+        UpdateButtons();
+        TrackSelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void FileChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateButtons();
+        TrackSelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private void UpdateButtons()
     {
-        var list = SelectedPlaylist;
         var count = Files.Items.Count;
         var row = Files.SelectedIndex;
-        AddFilesButton.IsEnabled = RenameButton.IsEnabled = DeleteButton.IsEnabled = _canEdit && list is not null;
+        AddFilesButton.IsEnabled = RenameButton.IsEnabled = DeleteButton.IsEnabled = _canEdit && OpenedPlaylist is not null;
         RemoveButton.IsEnabled = _canEdit && row >= 0;
         UpButton.IsEnabled = _canEdit && row > 0;
         DownButton.IsEnabled = _canEdit && row >= 0 && row + 1 < count;
-        PlayButton.IsEnabled = count > 0;
-        EmptyFiles.Text = list is null ? "Tạo playlist để thêm nhạc và video." : "Thêm tệp MP3 hoặc MP4 vào playlist này.";
-        EmptyFiles.Visibility = count == 0 && _canEdit ? Visibility.Visible : Visibility.Collapsed;
+        EmptyFiles.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string? AskName(string title, Playlist? renamed = null)
     {
         var dialog = new NameWindow(title, renamed?.Name ?? "", name =>
             _playlists.Any(list => !ReferenceEquals(list, renamed) &&
-                                  list.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase))) { Owner = this };
+                                  list.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase))) { Owner = Window.GetWindow(this) };
         return dialog.ShowDialog() == true ? dialog.PlaylistName : null;
     }
 
@@ -78,24 +113,24 @@ public partial class PlaylistWindow : Window
 
     private void RenamePlaylist(object sender, RoutedEventArgs e)
     {
-        if (SelectedPlaylist is { } list && AskName("Đổi tên playlist", list) is { } name && name != list.Name)
+        if (OpenedPlaylist is { } list && AskName("Đổi tên playlist", list) is { } name && name != list.Name)
             ChangePlaylist(list, list with { Name = name }, Files.SelectedIndex);
     }
 
     private void DeletePlaylist(object sender, RoutedEventArgs e)
     {
-        if (SelectedPlaylist is { } list &&
-            MessageBox.Show(this, $"Xóa playlist “{list.Name}”?", "Xóa playlist",
+        if (OpenedPlaylist is { } list &&
+            MessageBox.Show(Window.GetWindow(this), $"Xóa playlist “{list.Name}”?", "Xóa playlist",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
             ChangePlaylist(list, null);
     }
 
     private void AddFiles(object sender, RoutedEventArgs e)
     {
-        if (SelectedPlaylist is not { } list)
+        if (OpenedPlaylist is not { } list)
             return;
         var dialog = new OpenFileDialog { Title = "Thêm tệp vào playlist", Filter = "MP3 và MP4|*.mp3;*.mp4", Multiselect = true };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
         {
             var files = list.Files.Concat(dialog.FileNames.Where(MediaLibrary.Supports))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -107,7 +142,7 @@ public partial class PlaylistWindow : Window
     private void RemoveFile(object sender, RoutedEventArgs e)
     {
         var row = Files.SelectedIndex;
-        if (SelectedPlaylist is not { } list || row < 0)
+        if (OpenedPlaylist is not { } list || row < 0)
             return;
         var files = list.Files.Where((_, index) => index != row).ToArray();
         ChangePlaylist(list, list with { Files = files }, Math.Min(row, files.Length - 1));
@@ -120,7 +155,7 @@ public partial class PlaylistWindow : Window
     {
         var index = Files.SelectedIndex;
         var target = index + direction;
-        if (SelectedPlaylist is not { } list || index < 0 || target < 0 || target >= list.Files.Length)
+        if (OpenedPlaylist is not { } list || index < 0 || target < 0 || target >= list.Files.Length)
             return;
         var files = list.Files.ToArray();
         (files[index], files[target]) = (files[target], files[index]);
@@ -130,17 +165,11 @@ public partial class PlaylistWindow : Window
     private void ChangePlaylist(Playlist? previous, Playlist? replacement, int row = -1)
     {
         var lists = _playlists.ToList();
-        var index = Playlists.SelectedIndex;
-        if (previous is null && replacement is not null)
-        {
-            index = lists.Count;
+        var index = lists.FindIndex(list => ReferenceEquals(list, previous));
+        if (index < 0 && replacement is not null)
             lists.Add(replacement);
-        }
         else if (replacement is null)
-        {
             lists.RemoveAt(index);
-            index = Math.Min(index, lists.Count - 1);
-        }
         else
             lists[index] = replacement;
 
@@ -152,7 +181,11 @@ public partial class PlaylistWindow : Window
             return;
         }
         _playlists = updated;
-        RefreshPlaylists(index, row);
+        RefreshPlaylists();
+        if (replacement is null)
+            ShowIndex();
+        else
+            ShowTracks(replacement, row);
         ShowError(null);
     }
 
@@ -161,8 +194,6 @@ public partial class PlaylistWindow : Window
         Error.Text = message;
         Error.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
     }
-
-    private void Play(object sender, RoutedEventArgs e) => RequestPlayback(Files.SelectedIndex);
 
     private void FileDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -182,11 +213,7 @@ public partial class PlaylistWindow : Window
 
     private void RequestPlayback(int row)
     {
-        if (SelectedPlaylist is not { Files.Length: > 0 } list)
-            return;
-        PlayRequest = (list, row);
-        DialogResult = true;
+        if (OpenedPlaylist is { Files.Length: > 0 } list)
+            _play(list, row);
     }
-
-    private void CloseWindow(object sender, RoutedEventArgs e) => DialogResult = false;
 }

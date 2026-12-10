@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
@@ -192,6 +192,7 @@ internal static class Program
                 var video = (LibVLCSharp.WPF.VideoView)window.FindName("Video");
                 var status = (TextBlock)window.FindName("Status");
                 var fullscreen = (Button)window.FindName("FullscreenButton");
+                var play = (Button)window.FindName("PlayButton");
                 Check(list.Items.Count == 3, "WPF nạp thư mục hỗn hợp");
                 var theme = (ComboBox)window.FindName("ThemePicker");
                 var lightBackground = window.Background;
@@ -215,11 +216,13 @@ internal static class Program
                 Invoke(window, "PlayButton");
                 var player = video.MediaPlayer!;
                 await WaitFor(() => player.IsPlaying && player.Length > 0, "MP3 bắt đầu");
+                Check(ReferenceEquals(play.Content, window.FindResource("PauseIcon")), "Hiện biểu tượng tạm dừng khi đang phát");
                 Check(title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) &&
                       video.Visibility == Visibility.Collapsed, "WPF hiện tên bài MP3");
                 Check(!fullscreen.IsEnabled, "Toàn màn hình chỉ khả dụng với MP4");
-                Invoke(window, "PauseButton");
+                Invoke(window, "PlayButton");
                 await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng");
+                Check(ReferenceEquals(play.Content, window.FindResource("PlayIcon")), "Hiện biểu tượng phát khi tạm dừng");
                 var seek = (Slider)window.FindName("Seek");
                 await WaitFor(() => seek.IsEnabled, "Bật thanh tua trên tệp có thể tua");
                 var rail = (System.Windows.Controls.Primitives.Track)seek.Template.FindName("PART_Track", seek);
@@ -230,71 +233,93 @@ internal static class Program
                 await WaitFor(() => player.IsPlaying, "Phát tiếp");
                 ((Slider)window.FindName("Volume")).Value = 35;
                 await WaitFor(() => Math.Abs(player.Volume - 35) <= 2, $"Điều khiển âm lượng LibVLC (mức ban đầu: {player.Volume})");
+                Invoke(window, "VolumeButton");
+                await WaitFor(() => player.Volume == 0, "Biểu tượng loa tắt tiếng");
+                Invoke(window, "VolumeButton");
+                await WaitFor(() => Math.Abs(player.Volume - 35) <= 2, "Biểu tượng loa khôi phục âm lượng");
                 await WaitFor(() => list.SelectedIndex == 1 && player.VoutCount > 0, "MP3 tự chuyển sang MP4 có đầu ra video");
                 Check(video.Visibility == Visibility.Visible, "Vùng MP4 hiện");
                 theme.SelectedIndex = 0;
                 Check(player.VoutCount > 0 && list.SelectedIndex == 1, "Đổi giao diện khi đang phát không ngắt video");
                 theme.SelectedIndex = 1;
-                Invoke(window, "PauseButton");
+                Invoke(window, "PlayButton");
                 await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng MP4 để kiểm tra toàn màn hình");
                 var pausedTime = player.Time;
                 Invoke(window, "FullscreenButton");
-                var exitFullscreen = (Button)window.FindName("ExitFullscreenButton");
-                await WaitFor(() => exitFullscreen.IsVisible, "Hiện nút thoát toàn màn hình");
+                var controls = (Border)window.FindName("PlaybackControls");
+                var overlay = (Grid)window.FindName("FullscreenOverlay");
+                var windowedControls = (Grid)window.FindName("WindowedControls");
+                await WaitFor(() => overlay.Children.Contains(controls) && controls.IsVisible, "Hiện cùng thanh điều khiển trong video");
+                Check(ReferenceEquals(fullscreen.Content, window.FindResource("ExitFullscreenIcon")), "Dùng biểu tượng thoát toàn màn hình");
                 var videoPanel = (Border)window.FindName("VideoPanel");
                 await WaitFor(() => Math.Abs(videoPanel.ActualWidth - SystemParameters.PrimaryScreenWidth) <= 1 &&
                                     Math.Abs(videoPanel.ActualHeight - SystemParameters.PrimaryScreenHeight) <= 1,
                     "Vùng video phủ toàn màn hình chính");
+                await WaitFor(() => Math.Abs(overlay.ActualWidth - videoPanel.ActualWidth) <= 1 &&
+                                    Math.Abs(overlay.ActualHeight - videoPanel.ActualHeight) <= 1,
+                    "Lớp nhận chuyển động chuột phủ vùng video");
                 Check(window.WindowStyle == WindowStyle.None && player.VoutCount > 0 &&
                       player.State == LibVLCSharp.Shared.VLCState.Paused && player.Time == pausedTime,
                     "Vào toàn màn hình giữ vị trí và đầu ra video");
+                await WaitFor(() => !controls.IsVisible, "Tự ẩn thanh điều khiển khi chuột đứng yên");
+                var idle = Stopwatch.StartNew();
+                overlay.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.PreviewMouseMoveEvent });
+                Check(controls.IsVisible, "Di chuột hiện lại thanh điều khiển");
+                await WaitFor(() => !controls.IsVisible, "Ẩn lại thanh điều khiển sau khi hiện");
+                Check(idle.Elapsed >= TimeSpan.FromSeconds(1.95), "Giữ thanh điều khiển khoảng hai giây khi chuột đứng yên");
                 PressKey(Key.Escape);
-                Check(window.WindowState == WindowState.Normal && !exitFullscreen.IsVisible, "Esc khôi phục cửa sổ");
+                Check(window.WindowState == WindowState.Normal && windowedControls.Children.Contains(controls) && controls.IsVisible,
+                    "Esc khôi phục cửa sổ khi thanh điều khiển đang ẩn");
                 window.WindowState = WindowState.Maximized;
                 PressKey(Key.F11);
-                await WaitFor(() => exitFullscreen.IsVisible, "F11 bật toàn màn hình");
-                Invoke(window, "ExitFullscreenButton");
-                await WaitFor(() => !exitFullscreen.IsVisible, "Nút thoát khôi phục giao diện");
+                await WaitFor(() => overlay.Children.Contains(controls) && controls.IsVisible, "F11 bật toàn màn hình");
+                Invoke(window, "FullscreenButton");
+                await WaitFor(() => windowedControls.Children.Contains(controls), "Biểu tượng thoát khôi phục thanh điều khiển");
                 Check(window.WindowState == WindowState.Maximized && window.WindowStyle == WindowStyle.SingleBorderWindow,
                     "Thoát toàn màn hình khôi phục trạng thái phóng to");
                 Invoke(window, "PlayButton");
                 await WaitFor(() => player.IsPlaying, "Phát tiếp MP4 sau khi khôi phục cửa sổ");
                 PressKey(Key.F11);
                 await WaitFor(() => list.SelectedIndex == 2 && player.IsPlaying, "MP4 tự chuyển sang MP3");
-                Check(!exitFullscreen.IsVisible && !fullscreen.IsEnabled, "Trở về giao diện thường khi chuyển sang MP3");
+                Check(windowedControls.Children.Contains(controls) && !fullscreen.IsEnabled,
+                    "Trở về giao diện thường khi chuyển sang MP3");
                 await WaitFor(() => status.Text.Contains("Đã hết"), "Dừng cuối danh sách");
 
-                var manager = await OpenPlaylistWindow(window);
-                try
-                {
-                    Check(manager.Owner == window && manager.Background == window.Background, "Cửa sổ playlist dùng cùng giao diện");
-                    var playlists = (ListBox)manager.FindName("Playlists");
-                    var playlistFiles = (ListBox)manager.FindName("Files");
-                    Check(playlists.Items.Count == 1 && playlistFiles.Items.Count == 5, "Cửa sổ playlist đọc danh sách đã lưu");
-                    await SetPlaylistName(manager, "CreateButton", "Playlist mới");
-                    await WaitFor(() => playlists.Items.Count == 2 && playlistFiles.Items.Count == 0, "Tạo và chọn playlist mới");
-                    await SetPlaylistName(manager, "RenameButton", "Playlist đã đổi tên");
-                    await WaitFor(() => ((Playlist)playlists.SelectedItem).Name == "Playlist đã đổi tên", "Đổi tên playlist riêng");
-                    playlists.SelectedIndex = 0;
-                    playlistFiles.SelectedIndex = 3;
-                    Invoke(manager, "DownButton");
-                    await WaitFor(() => playlistFiles.SelectedIndex == 4, "Sắp xếp tệp trong playlist");
-                    Invoke(manager, "RemoveButton");
-                    await WaitFor(() => playlistFiles.Items.Count == 4, "Bỏ tệp khỏi playlist");
-                    Check(File.Exists(fixtures.SecondAudio), "Bỏ tệp khỏi playlist giữ tệp gốc");
-                    playlistFiles.SelectedIndex = 0;
-                    Invoke(manager, "PlayButton");
-                    await WaitFor(() => !manager.IsVisible, "Phát playlist bằng trình phát chính");
-                }
-                finally { if (manager.IsVisible) manager.Close(); }
+                var panel = await OpenPlaylistPanel(window);
+                var playlists = (ItemsControl)panel.FindName("Playlists");
+                var playlistFiles = (ListBox)panel.FindName("Files");
+                Check(Window.GetWindow(panel) == window, "Khung playlist thuộc cửa sổ chính");
+                Check(playlists.Items.Count == 1, "Danh sách đọc playlist đã lưu");
+                Check(!list.IsVisible && !playlistFiles.IsVisible, "Ẩn danh sách bài khi xem các playlist");
+                await SetPlaylistName(window, panel, "CreateButton", "Playlist mới");
+                await WaitFor(() => playlistFiles.IsVisible && playlistFiles.Items.Count == 0, "Tạo và mở playlist mới");
+                await SetPlaylistName(window, panel, "RenameButton", "Playlist đã đổi tên");
+                await WaitFor(() => panel.OpenedPlaylist?.Name == "Playlist đã đổi tên", "Đổi tên playlist");
+                Invoke(panel, "BackButton");
+                await WaitFor(() => playlists.IsVisible && !playlistFiles.IsVisible, "Mũi tên quay về danh sách playlist");
+                Check(playlists.Items.Count == 2, "Danh sách hiện cả playlist vừa lưu");
+                await OpenPlaylist(panel, 0);
+                Check(playlistFiles.Items.Count == 5, "Chọn playlist hiện đúng các bài");
+                playlistFiles.SelectedIndex = 3;
+                Invoke(panel, "DownButton");
+                await WaitFor(() => playlistFiles.SelectedIndex == 4, "Sắp xếp tệp trong playlist");
+                Invoke(panel, "RemoveButton");
+                await WaitFor(() => playlistFiles.Items.Count == 4, "Bỏ tệp khỏi playlist");
+                Check(File.Exists(fixtures.SecondAudio), "Bỏ tệp khỏi playlist giữ tệp gốc");
+                playlistFiles.SelectedIndex = 0;
+                Invoke(window, "PlayButton");
                 await WaitFor(() => title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) && player.IsPlaying,
-                    "Playlist bỏ qua tệp hỏng và tệp đã di chuyển");
-                Check(status.Text.Contains(playlist.Name) && list.SelectedIndex == -1 &&
-                      list.Items.Cast<MediaItem>().Select(item => item.Path).SequenceEqual([fixtures.Audio, fixtures.Video, fixtures.SecondAudio]),
-                    "Phát playlist giữ nguyên danh sách tệp trong thư mục");
+                    "Nút phát dùng playlist đang mở và bỏ qua tệp không đọc được");
+                Check(playlistFiles.SelectedIndex == 2 && status.Text.Contains(playlist.Name), "Đánh dấu bài playlist đang phát");
                 Check(((TextBlock)window.FindName("PlaybackError")).Visibility == Visibility.Visible, "Có thông báo lỗi phát");
-                await WaitFor(() => video.Visibility == Visibility.Visible && player.VoutCount > 0, "Phát bài kế theo thứ tự playlist");
-                Check(list.SelectedIndex == -1, "Bài trong playlist không đổi lựa chọn của thư mục");
+                Invoke(window, "FolderFilesButton");
+                await WaitFor(() => list.IsVisible && !panel.IsVisible, "Chọn Tệp trong thư mục để hiện lại danh sách thư mục");
+                Check(list.Items.Cast<MediaItem>().Select(item => item.Path).SequenceEqual([fixtures.Audio, fixtures.Video, fixtures.SecondAudio]),
+                    "Giữ nguyên danh sách tệp trong thư mục");
+                await WaitFor(() => video.Visibility == Visibility.Visible && player.VoutCount > 0, "Đổi danh sách xem vẫn phát theo playlist");
+                Check(list.SelectedIndex == 2, "Phát playlist không đổi lựa chọn của thư mục");
+                await OpenPlaylistPanel(window);
+                Check(playlists.IsVisible && !playlistFiles.IsVisible, "Bấm Playlist luôn mở danh sách playlist đã lưu");
 
                 void PressKey(Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
                     PresentationSource.FromVisual(window), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
@@ -309,35 +334,45 @@ internal static class Program
                 Check(theme.SelectedIndex == 1, "Tải lại giao diện tối khi mở lại cửa sổ");
                 theme.SelectedIndex = 0;
                 Check(!new AppearanceStore(data).LoadDark(), "Chuyển về giao diện sáng qua cửa sổ");
-                var manager = await OpenPlaylistWindow(reopened);
-                try
-                {
-                    var playlists = (ListBox)manager.FindName("Playlists");
-                    var items = ((ListBox)manager.FindName("Files")).Items.Cast<MediaItem>().ToArray();
-                    Check(playlists.Items.Cast<Playlist>().Select(list => list.Name).SequenceEqual([playlist.Name, "Playlist đã đổi tên"]) &&
-                          items.Select(item => item.Path).SequenceEqual([bad, missing, fixtures.Audio, fixtures.Video]),
-                        "WPF khôi phục tên playlist, tệp và thứ tự");
-                }
-                finally { manager.Close(); }
+                var panel = await OpenPlaylistPanel(reopened);
+                var playlists = (ItemsControl)panel.FindName("Playlists");
+                await OpenPlaylist(panel, 0);
+                var items = ((ListBox)panel.FindName("Files")).Items.Cast<MediaItem>().ToArray();
+                Check(playlists.Items.Cast<Playlist>().Select(saved => saved.Name).SequenceEqual([playlist.Name, "Playlist đã đổi tên"]) &&
+                      items.Select(item => item.Path).SequenceEqual([bad, missing, fixtures.Audio, fixtures.Video]),
+                    "WPF khôi phục tên playlist, tệp và thứ tự");
             }
             finally { reopened.Close(); }
-            Console.WriteLine("PASS: WPF đổi giao diện, phát toàn màn hình, tua, chỉnh âm lượng và quản lý playlist trong cửa sổ riêng.");
+            Console.WriteLine("PASS: WPF đổi giao diện, phát toàn màn hình, tua, chỉnh âm lượng và điều hướng playlist và danh sách thư mục trong cửa sổ chính.");
         }
 
-        async Task<PlaylistWindow> OpenPlaylistWindow(Window owner)
+        async Task<PlaylistPanel> OpenPlaylistPanel(Window owner)
         {
             Invoke(owner, "PlaylistsButton");
-            PlaylistWindow? manager = null;
-            await WaitFor(() => (manager = owner.OwnedWindows.OfType<PlaylistWindow>().SingleOrDefault(window => window.IsVisible)) is not null,
-                "Mở cửa sổ playlist từ cửa sổ chính");
-            return manager!;
+            var host = (ContentControl)owner.FindName("PlaylistHost");
+            await WaitFor(() => host.IsVisible && host.Content is PlaylistPanel &&
+                                ((FrameworkElement)((PlaylistPanel)host.Content).FindName("PlaylistIndex")).IsVisible,
+                "Mở danh sách playlist trong cửa sổ chính");
+            return (PlaylistPanel)host.Content;
         }
 
-        async Task SetPlaylistName(PlaylistWindow manager, string button, string name)
+        async Task OpenPlaylist(PlaylistPanel panel, int index)
         {
-            Invoke(manager, button);
+            var playlists = (ItemsControl)panel.FindName("Playlists");
+            ContentPresenter? container = null;
+            await WaitFor(() => (container = playlists.ItemContainerGenerator.ContainerFromIndex(index) as ContentPresenter) is not null,
+                "Hiện mục để chọn playlist");
+            container!.ApplyTemplate();
+            var button = (Button)playlists.ItemTemplate.FindName("OpenPlaylistButton", container);
+            Invoke(button);
+            await WaitFor(() => ReferenceEquals(panel.OpenedPlaylist, playlists.Items[index]), "Mở các bài trong playlist");
+        }
+
+        async Task SetPlaylistName(Window owner, PlaylistPanel panel, string button, string name)
+        {
+            Invoke(panel, button);
             NameWindow? dialog = null;
-            await WaitFor(() => (dialog = manager.OwnedWindows.OfType<NameWindow>().SingleOrDefault(window => window.IsVisible)) is not null,
+            await WaitFor(() => (dialog = owner.OwnedWindows.OfType<NameWindow>().SingleOrDefault(window => window.IsVisible)) is not null,
                 "Mở hộp thoại nhập tên playlist");
             try
             {
@@ -349,9 +384,11 @@ internal static class Program
         }
     }
 
-    private static void Invoke(Window window, string name)
+    private static void Invoke(FrameworkElement element, string name) => Invoke((Button)element.FindName(name));
+
+    private static void Invoke(Button button)
     {
-        var peer = new ButtonAutomationPeer((Button)window.FindName(name));
+        var peer = new ButtonAutomationPeer(button);
         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
     }
 

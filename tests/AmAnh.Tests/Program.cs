@@ -250,8 +250,8 @@ internal static class Program
                 Check(title.Text == Path.GetFileNameWithoutExtension(fixtures.Audio) &&
                       video.Visibility == Visibility.Collapsed, "WPF hiện tên bài MP3");
                 Check(!fullscreen.IsEnabled, "Toàn màn hình chỉ khả dụng với MP4");
-                Invoke(window, "PlayButton");
-                await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Tạm dừng");
+                PressKey(Key.Space);
+                await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused, "Space tạm dừng");
                 Check(ReferenceEquals(play.Content, window.FindResource("PlayIcon")), "Hiện biểu tượng phát khi tạm dừng");
                 var seek = (Slider)window.FindName("Seek");
                 await WaitFor(() => seek.IsEnabled, "Bật thanh tua trên tệp có thể tua");
@@ -259,10 +259,20 @@ internal static class Program
                 Check(rail.Maximum == seek.Maximum, "Thanh tua mới dùng đúng giới hạn thời gian");
                 seek.Value = 1.30;
                 await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Tua đến mốc 1,30 giây");
-                Invoke(window, "PlayButton");
-                await WaitFor(() => player.IsPlaying, "Phát tiếp");
-                ((Slider)window.FindName("Volume")).Value = 35;
-                await WaitFor(() => Math.Abs(player.Volume - 35) <= 2, $"Điều khiển âm lượng LibVLC (mức ban đầu: {player.Volume})");
+                PressKey(Key.Left);
+                await WaitFor(() => Math.Abs(player.Time) <= 120 && seek.Value <= .12,
+                    "Mũi tên trái tua về đầu tệp và cập nhật thanh tua");
+                seek.Value = 1.30;
+                await WaitFor(() => Math.Abs(player.Time - 1300) <= 120, "Khôi phục vị trí phát sau khi tua bằng phím");
+                PressKey(Key.Space);
+                await WaitFor(() => player.IsPlaying, "Space phát tiếp");
+                var volume = (Slider)window.FindName("Volume");
+                volume.Value = 35;
+                PressKey(Key.Up);
+                Check(volume.Value == 40, "Mũi tên lên tăng âm lượng 5 điểm phần trăm");
+                PressKey(Key.Down);
+                await WaitFor(() => volume.Value == 35 && Math.Abs(player.Volume - 35) <= 2,
+                    "Mũi tên xuống giảm âm lượng 5 điểm phần trăm");
                 Invoke(window, "VolumeButton");
                 await WaitFor(() => player.Volume == 0, "Biểu tượng loa tắt tiếng");
                 Invoke(window, "VolumeButton");

@@ -18,6 +18,15 @@ MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau m�
 4. Chọn **Cắt và xuất**, đặt hai mốc, rồi chọn nơi lưu. MP4 được mã hóa lại để cắt theo mốc đã nhập. Độ chính xác đầu ra phụ thuộc khung hình hoặc khung âm thanh của định dạng.
 5. Chọn **Tìm kiếm** hoặc nhấn **Ctrl+F** để tìm theo tên tệp trong thư mục đang mở và các playlist đã lưu. Có thể nhập tiếng Việt có dấu hoặc không dấu, rồi lọc **Nhạc MP3** hoặc **Video MP4**. Nhấp đúp vào kết quả hoặc chọn kết quả và nhấn **Enter** để phát.
 
+## Phím tắt
+
+| Phím | Thao tác |
+| --- | --- |
+| `Space` | Tạm dừng hoặc tiếp tục tệp đang phát |
+| `←` / `→` | Lùi hoặc tiến 5 giây |
+| `↑` / `↓` | Tăng hoặc giảm âm lượng 5 điểm phần trăm |
+| `Ctrl+K`, rồi `O` | Xem các ổ đĩa trong **Máy tính này** và chọn thư mục hoặc tệp MP3/MP4 |
+
 ## Build và đóng gói
 
 Cần .NET 10 SDK trên Windows. Với bản dựng từ mã nguồn, có thể đặt `ffmpeg.exe` và `ffprobe.exe` x64 cùng tệp giấy phép của gói vào `tools/ffmpeg/` trước khi publish. Chọn bản có `libx264` và `libmp3lame`. Nếu đã có bản phát hành, có thể đặt hai tệp vào thư mục con `ffmpeg/` cạnh `MP34.exe`. App cũng tìm cạnh EXE và trong `PATH`. Tính năng phát hoạt động khi thiếu FFmpeg. [Bộ FFmpeg Essentials cho Windows](https://www.gyan.dev/ffmpeg/builds/)

@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
 using Microsoft.Win32;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
     private bool _paused;
     private bool _active;
     private bool _fullscreen;
+    private bool _openShortcutPending;
     private WindowState _windowStateBeforeFullscreen;
     private double _volumeBeforeMute = 80;
     private int _attempt;
@@ -202,6 +204,18 @@ public partial class MainWindow : Window
         var dialog = new OpenFolderDialog { Title = "Chọn thư mục chứa MP3 và MP4" };
         if (dialog.ShowDialog(this) == true)
             await LoadFolderAsync(dialog.FolderName);
+    }
+
+    private async Task OpenFileOrFolderAsync()
+    {
+        var owner = _fullscreen ? Window.GetWindow(FullscreenOverlay) ?? this : this;
+        if (FileOrFolderPicker.Show(new WindowInteropHelper(owner).Handle) is not { } path)
+            return;
+
+        if (Directory.Exists(path))
+            await LoadFolderAsync(path);
+        else
+            OpenSingleFile(path);
     }
 
     internal async Task LoadFolderAsync(string folder)
@@ -391,25 +405,86 @@ public partial class MainWindow : Window
             StartFolder(TrackIndex(_folderFiles, media.Path));
     }
 
-    private void WindowKeyDown(object sender, KeyEventArgs e)
+    protected override void OnDeactivated(EventArgs e)
     {
-        if (!_fullscreen && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        _openShortcutPending = false;
+        base.OnDeactivated(e);
+    }
+
+    private async void WindowKeyDown(object sender, KeyEventArgs e)
+    {
+        var modifiers = Keyboard.Modifiers;
+        if (e.Key == Key.K && modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+                _openShortcutPending = true;
+            return;
+        }
+
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+            return;
+
+        var open = _openShortcutPending && e.Key == Key.O &&
+            modifiers is ModifierKeys.None or ModifierKeys.Control;
+        _openShortcutPending = false;
+        if (open)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+                await OpenFileOrFolderAsync();
+            return;
+        }
+
+        if (!_fullscreen && e.Key == Key.F && modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
             if (!e.IsRepeat)
                 ShowSearch();
         }
-        else if (Keyboard.Modifiers == ModifierKeys.None &&
+        else if (modifiers == ModifierKeys.None &&
             (e.Key == Key.F11 && FullscreenButton.IsEnabled || e.Key == Key.Escape && _fullscreen))
         {
             e.Handled = true;
             if (!e.IsRepeat)
                 SetFullscreen(!_fullscreen);
         }
-        else if (_fullscreen)
+        else
         {
-            ShowFullscreenControls();
+            if (_fullscreen)
+                ShowFullscreenControls();
+
+            if (modifiers == ModifierKeys.None && e.OriginalSource is not TextBox &&
+                !ThemePicker.IsDropDownOpen && !SearchType.IsDropDownOpen)
+                HandlePlaybackShortcut(e);
         }
+    }
+
+    private void HandlePlaybackShortcut(KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Space when _active:
+                if (!e.IsRepeat)
+                    ToggleCurrentPlayback();
+                break;
+            case Key.Left when _active:
+                SeekBy(-5000);
+                break;
+            case Key.Right when _active:
+                SeekBy(5000);
+                break;
+            case Key.Up:
+                Volume.Value = Math.Min(Volume.Maximum, Volume.Value + 5);
+                break;
+            case Key.Down:
+                Volume.Value = Math.Max(Volume.Minimum, Volume.Value - 5);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
     }
 
     private void FullscreenMouseActivity(object sender, MouseEventArgs e)
@@ -558,14 +633,17 @@ public partial class MainWindow : Window
     private void TogglePlayback(object sender, RoutedEventArgs e)
     {
         if (ControlsCurrentTrack())
-        {
-            _paused = !_paused;
-            _player!.SetPause(_paused);
-            SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
-            UpdatePlayButton();
-            return;
-        }
-        PlayLibrarySelection();
+            ToggleCurrentPlayback();
+        else
+            PlayLibrarySelection();
+    }
+
+    private void ToggleCurrentPlayback()
+    {
+        _paused = !_paused;
+        _player!.SetPause(_paused);
+        SetPlaybackStatus(_paused ? "Tạm dừng" : "Đang phát");
+        UpdatePlayButton();
     }
 
     private void PlayLibrarySelection()
@@ -809,6 +887,16 @@ public partial class MainWindow : Window
     }
 
     private void SeekStart(object sender, MouseButtonEventArgs e) => _editingSeek = true;
+
+    private void SeekBy(long milliseconds)
+    {
+        if (_editingSeek || _player is not { IsSeekable: true } player)
+            return;
+        var duration = player.Length;
+        if (duration > 0)
+            player.Time = Math.Clamp(player.Time + milliseconds, 0, duration);
+    }
+
     private void SeekEnd(object sender, MouseButtonEventArgs e) => CommitSeek();
     private void SeekCaptureLost(object sender, MouseEventArgs e) => CommitSeek();
 

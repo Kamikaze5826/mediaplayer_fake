@@ -18,6 +18,7 @@ Cửa sổ chính đọc `%LOCALAPPDATA%\AmAnh\theme.txt` trước khi hiển th
 4. Khi LibVLC báo hết tệp, cửa sổ chuyển sang mục kế tiếp. Khi tệp thiếu hoặc báo lỗi, cửa sổ giữ thông báo và thử mục kế tiếp còn lại. Chế độ theo thứ tự dừng ở cuối. Chế độ ngẫu nhiên tiêu thụ từng mục trong một lượt xáo trộn, rồi tạo lượt mới. Nút bài trước trong chế độ ngẫu nhiên đi lùi theo lịch sử.
 5. Khung bên trái chuyển giữa các tệp của thư mục đang mở, danh sách playlist đã lưu và các tệp của playlist được chọn. Việc đổi danh sách đang xem giữ phiên phát hiện tại. Phát một tệp từ danh sách đang xem chuyển hàng đợi sang danh sách đó.
 6. Với MP4, biểu tượng toàn màn hình hoặc **F11** mở rộng vùng video mà vẫn giữ phiên phát. Cùng một thanh điều khiển xuất hiện ở đáy video và tự ẩn sau 2 giây không thao tác. Di chuột để hiện lại. Biểu tượng thu nhỏ, **Esc** hoặc **F11** khôi phục cửa sổ. Chế độ này tự thoát khi chuyển sang MP3 hoặc khi danh sách dừng.
+7. Khi đóng, MP34 lưu thư mục, tệp, playlist và vị trí gần nhất vào `%LOCALAPPDATA%\AmAnh\session.json`. Lần mở sau, ứng dụng nạp lại thư mục và hiển thị tệp đã lưu. Bấm **Phát** để tiếp tục từ vị trí đó. Nếu bài cuối đã phát hết, lần phát tiếp bắt đầu từ đầu bài.
 
 ## Playlist riêng
 

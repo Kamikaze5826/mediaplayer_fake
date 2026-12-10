@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -14,6 +15,10 @@ public partial class MainWindow : Window
 {
     private readonly PlaylistStore _store;
     private readonly AppearanceStore _appearance;
+    private readonly PlaybackSessionStore _sessionStore;
+    private readonly PlaybackSession _loadedSession;
+    private PlaybackSession _session;
+    private bool _resumePending;
     private PlaylistPanel? _playlistPanel;
     private readonly PlaybackQueue _queue = new();
     private readonly DispatcherTimer _timer;
@@ -47,6 +52,8 @@ public partial class MainWindow : Window
     {
         _store = new PlaylistStore(dataFolder);
         _appearance = new AppearanceStore(dataFolder);
+        _sessionStore = new PlaybackSessionStore(dataFolder);
+        _loadedSession = _session = _sessionStore.Load();
         var dark = _appearance.LoadDark();
         ((App)Application.Current).ApplyTheme(dark);
         InitializeComponent();
@@ -70,7 +77,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void WindowLoaded(object sender, RoutedEventArgs e)
+    private async void WindowLoaded(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -85,6 +92,22 @@ public partial class MainWindow : Window
             ShowError($"Không khởi động được LibVLC: {ex.Message}");
             PlayButton.IsEnabled = PreviousButton.IsEnabled = NextButton.IsEnabled = false;
         }
+
+        _resumePending = _player is not null && _session.Track is { } savedTrack &&
+            MediaLibrary.Supports(savedTrack) && File.Exists(savedTrack);
+        if (_session.Folder is { Length: > 0 } folder)
+            await LoadFolderAsync(folder);
+
+        if (_closing.IsCancellationRequested || !_resumePending || _session.Track is not { } track)
+            return;
+
+        Files.SelectedIndex = TrackIndex(_folderFiles, track);
+        if (Files.SelectedItem is { } item)
+            Files.ScrollIntoView(item);
+        TrackKind.Text = "Phát lần gần nhất";
+        TrackTitle.Text = Path.GetFileNameWithoutExtension(track);
+        Elapsed.Text = MediaTime.Format(TimeSpan.FromTicks(_session.PositionMilliseconds * TimeSpan.TicksPerMillisecond));
+        Status.Text = $"Sẵn sàng phát tiếp · {Path.GetFileName(track)}";
     }
 
     private void WindowClosing(object? sender, CancelEventArgs e)
@@ -92,10 +115,32 @@ public partial class MainWindow : Window
         _closing.Cancel();
         _timer.Stop();
         _fullscreenControlsTimer.Stop();
+        SaveSession();
         StopCurrent();
         Video.MediaPlayer = null;
         _player?.Dispose();
         _vlc?.Dispose();
+    }
+
+    private void SaveSession()
+    {
+        if (_active && _player is { } player)
+        {
+            var duration = player.Length;
+            var position = player.Time;
+            if (player.State == VLCState.Ended || duration > 0 && position >= duration)
+                _session = _session with { PositionMilliseconds = 0 };
+            else if (duration > 0 && position >= 0)
+                _session = _session with { PositionMilliseconds = position };
+        }
+
+        if (_session == _loadedSession)
+            return;
+        try { _sessionStore.Save(_session); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning("Không lưu được phiên phát MP34: {0}", ex.Message);
+        }
     }
 
     private async void OpenFolder(object sender, RoutedEventArgs e)
@@ -115,6 +160,7 @@ public partial class MainWindow : Window
         {
             var files = await MediaLibrary.ScanAsync(folder, scan.Token);
             scan.Token.ThrowIfCancellationRequested();
+            _session = _session with { Folder = folder };
             _folderFiles = files;
             Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
             ShowLibrary(false);
@@ -138,6 +184,12 @@ public partial class MainWindow : Window
 
     private void OpenPlaylists(object sender, RoutedEventArgs e)
     {
+        GetPlaylistPanel().ShowIndex();
+        ShowLibrary(true);
+    }
+
+    private PlaylistPanel GetPlaylistPanel()
+    {
         if (_playlistPanel is null)
         {
             Playlist[] playlists = [];
@@ -148,8 +200,7 @@ public partial class MainWindow : Window
             _playlistPanel.TrackSelectionChanged += (_, _) => UpdatePlayButton();
             PlaylistHost.Content = _playlistPanel;
         }
-        _playlistPanel.ShowIndex();
-        ShowLibrary(true);
+        return _playlistPanel;
     }
 
     private void OpenFolderList(object sender, RoutedEventArgs e) => ShowLibrary(false);
@@ -170,6 +221,8 @@ public partial class MainWindow : Window
     private void SavePlaylists(Playlist[] playlists, Playlist? previous, Playlist? replacement)
     {
         _store.Save(playlists);
+        if (previous is not null && string.Equals(previous.Name, _session.PlaylistName, StringComparison.CurrentCultureIgnoreCase))
+            _session = _session with { PlaylistName = replacement?.Name };
         if (previous is null || !ReferenceEquals(_playingPlaylist, previous))
             return;
 
@@ -185,8 +238,7 @@ public partial class MainWindow : Window
             return;
 
         _playingFiles = files;
-        _queue.Reset(files.Length, Array.FindIndex(files, file =>
-            string.Equals(file, _current, StringComparison.OrdinalIgnoreCase)));
+        _queue.Reset(files.Length, TrackIndex(files, _current));
     }
 
     private void OpenExport(object sender, RoutedEventArgs e)
@@ -326,8 +378,10 @@ public partial class MainWindow : Window
     private void StartFolder(int row) => StartPlayback(null, row);
 
     private void StartPlayback(Playlist? playlist, int row)
+        => StartQueue(playlist, playlist?.Files ?? _folderFiles, row);
+
+    private void StartQueue(Playlist? playlist, string[] files, int row)
     {
-        var files = playlist?.Files ?? _folderFiles;
         if (_player is null || files.Length == 0)
             return;
         if (!ReferenceEquals(_playingPlaylist, playlist) ||
@@ -370,11 +424,41 @@ public partial class MainWindow : Window
 
     private void PlayLibrarySelection()
     {
+        if (TryResume())
+            return;
         if (!IsPlaylistView)
             StartFolder(Files.SelectedIndex);
         else if (_playlistPanel?.OpenedPlaylist is { } playlist)
             StartPlayback(playlist, _playlistPanel.SelectedTrackIndex);
     }
+
+    private bool TryResume()
+    {
+        if (!_resumePending || _session.Track is not { } track)
+            return false;
+
+        var playlist = IsPlaylistView ? _playlistPanel?.OpenedPlaylist : null;
+        var selected = IsPlaylistView ? _playlistPanel?.SelectedTrack : Files.SelectedItem as MediaItem;
+        if ((selected is not null && !SameTrack(selected.Path, track)) ||
+            (playlist is not null && TrackIndex(playlist.Files, track) < 0))
+            return false;
+
+        if (playlist is null && _session.PlaylistName is { } name)
+            playlist = GetPlaylistPanel().FindPlaylist(name);
+        var playlistRow = playlist is null ? -1 : TrackIndex(playlist.Files, track);
+        var folderRow = TrackIndex(_folderFiles, track);
+        if (playlistRow >= 0)
+            StartPlayback(playlist, playlistRow);
+        else if (folderRow >= 0)
+            StartFolder(folderRow);
+        else
+            StartQueue(null, [track], 0);
+        return true;
+    }
+
+    private static int TrackIndex(string[] files, string? path) => Array.FindIndex(files, file => SameTrack(file, path));
+
+    private static bool SameTrack(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     private void FolderSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -448,8 +532,9 @@ public partial class MainWindow : Window
             }
             if (_playingPlaylist is null)
             {
-                Files.SelectedIndex = index;
-                Files.ScrollIntoView(Files.SelectedItem);
+                Files.SelectedIndex = TrackIndex(_folderFiles, path);
+                if (Files.SelectedItem is { } item)
+                    Files.ScrollIntoView(item);
             }
             else
                 _playlistPanel?.SelectPlayingTrack(_playingPlaylist, index);
@@ -470,6 +555,7 @@ public partial class MainWindow : Window
                 ShowError($"Không tìm thấy “{Path.GetFileName(path)}”. Tệp có thể đã bị di chuyển hoặc xóa.");
             index = backwards ? _queue.Previous() : _queue.Next();
         }
+        _resumePending = false;
         _current = null;
         SetVideoVisible(false);
         TrackKind.Text = "";
@@ -491,12 +577,17 @@ public partial class MainWindow : Window
         SetVideoVisible(video);
         SetPlaybackStatus("Đang phát");
         _media = new Media(_vlc!, path, FromType.FromPath);
+        var position = _resumePending && SameTrack(path, _session.Track) ? _session.PositionMilliseconds : 0;
+        if (position > 0)
+            _media.AddOption(FormattableString.Invariant($":start-time={position / 1000d}"));
         _onEnd = (_, _) => Dispatcher.BeginInvoke(() => MediaFinished(attempt, path, attempted, backwards, false));
         _onError = (_, _) => Dispatcher.BeginInvoke(() => MediaFinished(attempt, path, attempted, backwards, true));
         _player!.EndReached += _onEnd;
         _player.EncounteredError += _onError;
         if (!_player.Play(_media))
             throw new IOException("LibVLC không mở được tệp.");
+        _resumePending = false;
+        _session = _session with { Track = path, PlaylistName = _playingPlaylist?.Name, PositionMilliseconds = position };
         UpdatePlayButton();
     }
 
@@ -510,7 +601,10 @@ public partial class MainWindow : Window
             Advance(backwards ? _queue.Previous() : _queue.Next(), attempted, backwards);
         }
         else
+        {
+            _session = _session with { PositionMilliseconds = 0 };
             Advance(_queue.Next(), NewAttemptSet());
+        }
     }
 
     private void StopCurrent()

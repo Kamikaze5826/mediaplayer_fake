@@ -8,6 +8,8 @@ Nhấp đúp `MP34.exe` ở thư mục gốc để mở ứng dụng. Bản ch�
 
 Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
 
+MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau mở lại, bấm **Phát** để tiếp tục.
+
 1. Chọn **Mở thư mục**, rồi nhấp đúp tệp hoặc chọn tệp và bấm **Phát**. App quét các tệp trực tiếp trong thư mục. Chọn **Ngẫu nhiên** để phát hết một lượt xáo trộn trước khi bắt đầu lượt mới.
 2. Khi phát MP4, bấm biểu tượng toàn màn hình hoặc nhấn **F11**. Thanh điều khiển tự ẩn sau 2 giây không thao tác. Di chuột để hiện lại, rồi bấm biểu tượng thu nhỏ hoặc nhấn **Esc** hay **F11** để quay lại cửa sổ thường.
 3. Bấm **Playlist** trong khung bên trái, rồi chọn một playlist để xem và phát các bài. Dùng **←** để về danh sách playlist hoặc bấm **Tệp trong thư mục** để xem các tệp của thư mục đang mở. Bạn có thể tạo, đổi tên, xóa playlist và thêm, bỏ hoặc sắp xếp tệp ngay trong khung này. App tự lưu tại `%LOCALAPPDATA%\AmAnh\playlists.json`.

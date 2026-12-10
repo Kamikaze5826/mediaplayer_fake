@@ -82,6 +82,15 @@ internal static class Program
         Check(new AppearanceStore(data).LoadDark(), "Lưu giao diện tối");
         appearance.Save(false);
         Check(!new AppearanceStore(data).LoadDark(), "Lưu giao diện sáng");
+
+        var sessions = new PlaybackSessionStore(data);
+        var emptySession = new PlaybackSession(null, null, null, 0);
+        Check(sessions.Load() == emptySession, "Chạy được khi chưa có dữ liệu phiên phát");
+        var session = new PlaybackSession(@"C:\Thử tệp", before.Files[0], before.Name, 1234);
+        sessions.Save(session);
+        Check(new PlaybackSessionStore(data).Load() == session, "Lưu thư mục, tệp, playlist và vị trí phát");
+        File.WriteAllText(Path.Combine(data, "session.json"), "{");
+        Check(sessions.Load() == emptySession, "Bỏ qua dữ liệu phiên phát hỏng");
     }
 
     private sealed record Fixtures(string Folder, string Audio, string SecondAudio, string Video, string Silent);
@@ -320,12 +329,20 @@ internal static class Program
                 Check(list.SelectedIndex == 2, "Phát playlist không đổi lựa chọn của thư mục");
                 await OpenPlaylistPanel(window);
                 Check(playlists.IsVisible && !playlistFiles.IsVisible, "Bấm Playlist luôn mở danh sách playlist đã lưu");
+                Invoke(window, "PlayButton");
+                await WaitFor(() => player.State == LibVLCSharp.Shared.VLCState.Paused && seek.IsEnabled,
+                    "Tạm dừng video để lưu phiên phát");
+                seek.Value = 1.18;
+                await WaitFor(() => Math.Abs(player.Time - 1180) <= 120, "Video ở vị trí lưu gần 1,18 giây");
 
                 void PressKey(Key key) => window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
                     PresentationSource.FromVisual(window), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             }
             finally { window.Close(); }
 
+            var saved = new PlaybackSessionStore(data).Load();
+            Check(saved.Folder == fixtures.Folder && saved.Track == fixtures.Video && saved.PlaylistName == playlist.Name &&
+                  Math.Abs(saved.PositionMilliseconds - 1180) <= 120, "Đóng ứng dụng lưu phiên phát gần nhất");
             var reopened = new MainWindow(data);
             reopened.Show();
             try
@@ -334,6 +351,16 @@ internal static class Program
                 Check(theme.SelectedIndex == 1, "Tải lại giao diện tối khi mở lại cửa sổ");
                 theme.SelectedIndex = 0;
                 Check(!new AppearanceStore(data).LoadDark(), "Chuyển về giao diện sáng qua cửa sổ");
+                var restoredFiles = (ListBox)reopened.FindName("Files");
+                var restoredStatus = (TextBlock)reopened.FindName("Status");
+                var restoredPlayer = ((LibVLCSharp.WPF.VideoView)reopened.FindName("Video")).MediaPlayer!;
+                await WaitFor(() => restoredFiles.Items.Count == 3 && restoredFiles.SelectedIndex == 1 &&
+                                    restoredStatus.Text.Contains("Sẵn sàng phát tiếp"), "Khôi phục thư mục và chọn video lần trước");
+                Check(!restoredPlayer.IsPlaying, "Mở lại chờ người dùng bấm phát");
+                Invoke(reopened, "PlayButton");
+                await WaitFor(() => restoredPlayer.IsPlaying && restoredPlayer.Time > 0, "Video tiếp tục phát");
+                Check(restoredPlayer.Time >= saved.PositionMilliseconds - 160, "Video bắt đầu gần vị trí đã lưu");
+                Check(restoredStatus.Text.Contains(playlist.Name), "Phát tiếp trong đúng hàng đợi playlist");
                 var panel = await OpenPlaylistPanel(reopened);
                 var playlists = (ItemsControl)panel.FindName("Playlists");
                 await OpenPlaylist(panel, 0);
@@ -343,7 +370,18 @@ internal static class Program
                     "WPF khôi phục tên playlist, tệp và thứ tự");
             }
             finally { reopened.Close(); }
-            Console.WriteLine("PASS: WPF đổi giao diện, phát toàn màn hình, tua, chỉnh âm lượng và điều hướng playlist và danh sách thư mục trong cửa sổ chính.");
+
+            new PlaybackSessionStore(data).Save(saved with { Track = missing });
+            var missingTrackWindow = new MainWindow(data);
+            missingTrackWindow.Show();
+            try
+            {
+                var files = (ListBox)missingTrackWindow.FindName("Files");
+                await WaitFor(() => files.Items.Count == 3, "Khôi phục thư mục khi bài đã bị chuyển đi");
+                Check(files.SelectedIndex == -1, "Bài đã mất không chọn nhầm tệp khác");
+            }
+            finally { missingTrackWindow.Close(); }
+            Console.WriteLine("PASS: WPF phát toàn màn hình, điều hướng playlist và khôi phục thư mục, bài cùng vị trí phát.");
         }
 
         async Task<PlaylistPanel> OpenPlaylistPanel(Window owner)

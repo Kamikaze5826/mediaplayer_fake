@@ -30,6 +30,9 @@ public partial class PlaylistPanel : UserControl
     internal MediaItem? SelectedTrack => Files.SelectedItem as MediaItem;
     internal event EventHandler? TrackSelectionChanged;
 
+    internal Playlist? FindPlaylist(string? name) => _playlists.FirstOrDefault(playlist =>
+        string.Equals(playlist.Name, name, StringComparison.CurrentCultureIgnoreCase));
+
     private void RefreshPlaylists()
     {
         Playlists.ItemsSource = _playlists;

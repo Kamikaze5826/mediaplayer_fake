@@ -381,6 +381,41 @@ internal static class Program
                 Check(files.SelectedIndex == -1, "Bài đã mất không chọn nhầm tệp khác");
             }
             finally { missingTrackWindow.Close(); }
+
+            foreach (var path in new[] { fixtures.Audio, fixtures.Video })
+            {
+                var single = new MainWindow(data) { StartupFile = path };
+                single.Show();
+                try
+                {
+                    var list = (ListBox)single.FindName("Files");
+                    var video = (LibVLCSharp.WPF.VideoView)single.FindName("Video");
+                    var status = (TextBlock)single.FindName("Status");
+                    await WaitFor(() => video.MediaPlayer is { IsPlaying: true, Length: > 0 },
+                        "Tự phát tệp MP3 hoặc MP4 nhận khi khởi động");
+                    Check(list.Items.Cast<MediaItem>().Select(item => item.Path).SequenceEqual([path]),
+                        "Chỉ nạp tệp được yêu cầu dù cùng thư mục có tệp khác");
+                    await WaitFor(() => status.Text == "Đã hết danh sách phát.",
+                        "Dừng sau tệp đã chọn");
+                }
+                finally { single.Close(); }
+
+                var session = new PlaybackSessionStore(data).Load();
+                Check(session.Folder is null && session.PlaylistName is null && session.Track == path,
+                    "Lưu phiên cho tệp riêng lẻ");
+            }
+
+            var restoredSingle = new MainWindow(data);
+            restoredSingle.Show();
+            try
+            {
+                var list = (ListBox)restoredSingle.FindName("Files");
+                await WaitFor(() => list.SelectedItem is MediaItem item && item.Path == fixtures.Video,
+                    "Khôi phục tệp riêng lẻ trong danh sách");
+            }
+            finally { restoredSingle.Close(); }
+
+            Console.WriteLine("PASS: WPF tự phát tệp MP3 và MP4 riêng lẻ, dừng khi hết và khôi phục phiên phát.");
             Console.WriteLine("PASS: WPF phát toàn màn hình, điều hướng playlist và khôi phục thư mục, bài cùng vị trí phát.");
         }
 

@@ -13,7 +13,7 @@ internal static class Launcher
     private static extern int MessageBox(IntPtr owner, string text, string title, uint options);
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         var folder = AppDomain.CurrentDomain.BaseDirectory;
         var application = Path.Combine(folder, "artifacts", "mp34-win-x64", "MP34.exe");
@@ -31,7 +31,8 @@ internal static class Launcher
             var settings = new ProcessStartInfo(application)
             {
                 UseShellExecute = false,
-                WorkingDirectory = Path.GetDirectoryName(application)
+                WorkingDirectory = Path.GetDirectoryName(application),
+                Arguments = args.Length == 0 ? "" : "\"" + Path.GetFullPath(args[0]) + "\""
             };
             using (Process.Start(settings))
                 return 0;

@@ -30,6 +30,7 @@
                     <ComboBoxItem Content="Tối"/>
                 </ComboBox>
                 <Button Content="Cắt và xuất…" Click="OpenExport" MinHeight="38" Margin="0,0,8,0"/>
+                <Button Content="Mở tệp…" Click="OpenFile" MinHeight="38" Margin="0,0,8,0"/>
                 <Button Style="{StaticResource Primary}" Content="Mở thư mục…" Click="OpenFolder" MinHeight="38" Margin="0"/>
             </StackPanel>
         </DockPanel>
@@ -54,7 +55,7 @@
                         <ListBox x:Name="Files" Style="{StaticResource MediaFiles}" MouseDoubleClick="MediaDoubleClick"
                                  KeyDown="MediaKeyDown" SelectionChanged="FolderSelectionChanged"
                                  AutomationProperties.Name="Tệp MP3 và MP4 trong thư mục"/>
-                        <TextBlock Text="Mở thư mục để xem tệp MP3 và MP4." TextAlignment="Center" TextWrapping="Wrap"
+                        <TextBlock Text="Mở tệp MP3, MP4 hoặc chọn một thư mục." TextAlignment="Center" TextWrapping="Wrap"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">

@@ -43,6 +43,8 @@ public partial class MainWindow : Window
     private EventHandler<EventArgs>? _onError;
     private string? _current;
 
+    internal string? StartupFile { get; init; }
+
     public MainWindow() : this(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmAnh"))
     {
@@ -95,11 +97,17 @@ public partial class MainWindow : Window
 
         _resumePending = _player is not null && _session.Track is { } savedTrack &&
             MediaLibrary.Supports(savedTrack) && File.Exists(savedTrack);
+        if (StartupFile is { } startupFile && OpenSingleFile(startupFile))
+            return;
+
         if (_session.Folder is { Length: > 0 } folder)
             await LoadFolderAsync(folder);
 
         if (_closing.IsCancellationRequested || !_resumePending || _session.Track is not { } track)
             return;
+
+        if (_session.Folder is null && _session.PlaylistName is null)
+            SetFileList([track], standalone: true);
 
         Files.SelectedIndex = TrackIndex(_folderFiles, track);
         if (Files.SelectedItem is { } item)
@@ -143,6 +151,47 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenFile(object sender, RoutedEventArgs e)
+    {
+        // Use the Shell's This PC folder to show the available drives on any Windows display language.
+        const string thisPc = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
+        var dialog = new OpenFileDialog
+        {
+            Title = "Chọn tệp MP3 hoặc MP4",
+            InitialDirectory = thisPc,
+            Filter = "Tệp MP3 và MP4|*.mp3;*.mp4|Tất cả tệp|*.*"
+        };
+        if (dialog.ShowDialog(this) == true)
+            OpenSingleFile(dialog.FileName);
+    }
+
+    private bool OpenSingleFile(string path)
+    {
+        if (_player is null)
+            return false;
+        if (!MediaLibrary.Supports(path) || !File.Exists(path))
+        {
+            ShowError($"Không tìm thấy tệp MP3 hoặc MP4 có thể mở: {path}");
+            return false;
+        }
+
+        _scan?.Cancel();
+        _resumePending = false;
+        SetFileList([Path.GetFullPath(path)], standalone: true);
+        StartFolder(0);
+        _session = _session with { Folder = null };
+        return true;
+    }
+
+    private void SetFileList(string[] files, bool standalone)
+    {
+        _folderFiles = files;
+        Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
+        FolderFilesButton.Content = standalone ? "Tệp đang mở" : "Tệp trong thư mục";
+        AutomationProperties.SetName(Files, standalone ? "Tệp đang mở" : "Tệp MP3 và MP4 trong thư mục");
+        ShowLibrary(false);
+    }
+
     private async void OpenFolder(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = "Chọn thư mục chứa MP3 và MP4" };
@@ -161,9 +210,7 @@ public partial class MainWindow : Window
             var files = await MediaLibrary.ScanAsync(folder, scan.Token);
             scan.Token.ThrowIfCancellationRequested();
             _session = _session with { Folder = folder };
-            _folderFiles = files;
-            Files.ItemsSource = files.Select(path => new MediaItem(path)).ToArray();
-            ShowLibrary(false);
+            SetFileList(files, standalone: false);
             if (_playingPlaylist is null && (_active || _playingFiles.Length > 0))
                 UpdatePlaybackFiles(files);
             Status.Text = _folderFiles.Length == 0 ? "Thư mục không có tệp MP3 hoặc MP4." :

@@ -6,6 +6,8 @@
 
 Nhấp đúp `MP34.exe` ở thư mục gốc để mở ứng dụng. Bản chạy chính nằm ở `artifacts/mp34-win-x64/MP34.exe`. Giữ nguyên cả thư mục phát hành khi chuyển sang máy khác. Bản self-contained có sẵn .NET Desktop Runtime, LibVLC x64 và FFmpeg.
 
+Sau khi mở MP34 một lần, nhấp chuột phải vào tệp MP3 hoặc MP4 trong File Explorer rồi chọn **Open with (Mở bằng) → MP34**. Nếu MP34 chưa hiện ở menu con, chọn **Choose another app (Chọn ứng dụng khác)** để xem danh sách. Trong ứng dụng, bấm **Mở tệp…** để xem các ổ đĩa ở **This PC (Máy tính này)**, rồi chọn tệp MP3 hoặc MP4 muốn phát. Bộ lọc **Tất cả tệp** cho phép xem thêm các định dạng khác trong hộp thoại.
+
 Chọn **Giao diện → Sáng** hoặc **Tối** ở góc trên bên phải. Ứng dụng đổi màu ngay và nhớ lựa chọn cho lần mở sau.
 
 MP34 nhớ thư mục, tệp và vị trí đang phát khi đóng. Lần sau mở lại, bấm **Phát** để tiếp tục.

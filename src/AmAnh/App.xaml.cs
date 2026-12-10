@@ -22,7 +22,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        MainWindow ??= new MainWindow();
+        if (MainWindow is null)
+        {
+            FileAssociations.Register();
+            MainWindow = new MainWindow { StartupFile = e.Args.FirstOrDefault() };
+        }
         MainWindow.Show();
     }
 }

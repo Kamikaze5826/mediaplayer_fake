@@ -111,7 +111,7 @@
                 </Grid>
             </Border>
             <Border x:Name="VideoPanel" Grid.Column="2" CornerRadius="18" ClipToBounds="True" Background="Black">
-                <Grid>
+                <Grid x:Name="MainVideoHost">
                     <vlc:VideoView x:Name="Video" Visibility="Collapsed">
                         <!-- A nonzero alpha keeps the foreground window responsive to mouse movement. -->
                         <Grid x:Name="FullscreenOverlay" Background="#01000000"
@@ -124,6 +124,10 @@
                             </Grid.Resources>
                         </Grid>
                     </vlc:VideoView>
+                    <StackPanel x:Name="PopoutPlaceholder" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="Đang phát trong cửa sổ nổi" Foreground="#F8F5FF" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <Button Content="Đưa video về" Style="{StaticResource Primary}" Click="ToggleVideoPopout" Margin="0"/>
+                    </StackPanel>
                     <Grid x:Name="TrackCard" ClipToBounds="True">
                         <Grid.Background>
                             <RadialGradientBrush Center="0.5,0.32" GradientOrigin="0.53,0.22" RadiusX="0.72" RadiusY="0.92">
@@ -188,6 +192,9 @@
                         <Button DockPanel.Dock="Right" x:Name="FullscreenButton" Style="{StaticResource PlaybackButton}"
                                 Content="{StaticResource FullscreenIcon}" AutomationProperties.Name="Toàn màn hình" ToolTip="F11"
                                 Margin="0" IsEnabled="False" Click="ToggleFullscreen"/>
+                        <Button DockPanel.Dock="Right" x:Name="PopoutButton" Style="{StaticResource PlaybackButton}"
+                                Content="{StaticResource PopoutIcon}" AutomationProperties.Name="Mở cửa sổ video nổi"
+                                ToolTip="Mở cửa sổ video nổi" IsEnabled="False" Click="ToggleVideoPopout"/>
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                             <Button x:Name="PreviousButton" Style="{StaticResource PlaybackButton}" Content="{StaticResource PreviousIcon}"
                                     ToolTip="Bài trước" AutomationProperties.Name="Bài trước" Click="Previous"/>

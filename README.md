@@ -22,6 +22,8 @@ Bấm biểu tượng hai mũi tên vòng cạnh nút **Ngẫu nhiên** để đ
 
 Rê chuột trên thanh tua để xem mốc thời gian, rồi bấm hoặc kéo nút trượt để chuyển đến mốc muốn phát. Khi tua hoặc chỉnh âm lượng, vị trí hoặc mức âm lượng mới hiện trong chốc lát. Bấm vào vùng hình video để tạm dừng hoặc phát tiếp. Con trỏ tự ẩn sau 2 giây đứng yên trên video và hiện lại khi di chuột.
 
+Khi xem MP4, bấm biểu tượng **Video nổi** cạnh nút toàn màn hình để tách video ra cửa sổ luôn ở trên. Kéo thanh tiêu đề để di chuyển, kéo mép hoặc góc để đổi kích thước trong khoảng 450 × 285 đến 960 × 600 ở tỷ lệ hiển thị 100%. Bấm nút **Đưa video về**, nhấn **Esc** hoặc đóng cửa sổ nổi để tiếp tục xem trong MP34.
+
 ## Phím tắt
 
 | Phím | Thao tác |

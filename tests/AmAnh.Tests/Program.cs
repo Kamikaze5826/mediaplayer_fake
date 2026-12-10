@@ -322,9 +322,39 @@ internal static class Program
                 MoveOverVideo();
                 Check(overlay.Cursor != Cursors.None, "Di chuột hiện lại con trỏ");
                 var pausedTime = player.Time;
-                Invoke(window, "FullscreenButton");
                 var controls = (Border)window.FindName("PlaybackControls");
                 var windowedControls = (Grid)window.FindName("WindowedControls");
+                var mainVideoHost = (Grid)window.FindName("MainVideoHost");
+                var popoutButton = (Button)window.FindName("PopoutButton");
+                var outputHandle = player.Hwnd;
+                Invoke(popoutButton);
+                await WaitFor(() => Window.GetWindow(video) is VideoPopoutWindow { IsVisible: true } floating &&
+                                    Window.GetWindow(overlay)?.Owner == floating && overlay.Children.Contains(controls),
+                    "Mở video và thanh điều khiển trong cửa sổ nổi");
+                var popup = (VideoPopoutWindow)Window.GetWindow(video)!;
+                Check(popup.Topmost && popup.Owner is null && popup.ResizeMode == ResizeMode.CanResize,
+                    "Cửa sổ nổi ở trên các cửa sổ khác, di chuyển và đổi kích thước riêng");
+                Check(player.Hwnd == outputHandle && player.VoutCount > 0 && player.Time == pausedTime &&
+                      player.State == LibVLCSharp.Shared.VLCState.Paused,
+                    "Cửa sổ nổi giữ đầu ra, vị trí và trạng thái phát");
+                Check(ReferenceEquals(popoutButton.Content, window.FindResource("ReturnVideoIcon")), "Hiện biểu tượng đưa video về");
+                var newLeft = popup.Left - 30;
+                popup.Left = newLeft;
+                popup.Width = popup.MaxWidth + 100;
+                popup.Height = popup.MaxHeight + 100;
+                popup.UpdateLayout();
+                Check(Math.Abs(popup.Left - newLeft) <= 1 && popup.ActualWidth <= popup.MaxWidth + 1 &&
+                      popup.ActualHeight <= popup.MaxHeight + 1, "Di chuyển và giới hạn kích thước cửa sổ nổi");
+                window.WindowState = WindowState.Minimized;
+                await WaitFor(() => !window.IsActive && popup.IsVisible && Window.GetWindow(video) == popup,
+                    "Thu nhỏ MP34 vẫn hiển thị cửa sổ nổi");
+                popup.Close();
+                await WaitFor(() => !popup.IsVisible && mainVideoHost.Children.Contains(video) &&
+                                    Window.GetWindow(overlay)?.Owner == window && windowedControls.Children.Contains(controls) &&
+                                    window.WindowState == WindowState.Normal,
+                    "Đóng cửa sổ nổi đưa video và thanh điều khiển về cửa sổ chính");
+
+                Invoke(window, "FullscreenButton");
                 await WaitFor(() => overlay.Children.Contains(controls) && controls.IsVisible, "Hiện cùng thanh điều khiển trong video");
                 Check(ReferenceEquals(fullscreen.Content, window.FindResource("ExitFullscreenIcon")), "Dùng biểu tượng thoát toàn màn hình");
                 var videoPanel = (Border)window.FindName("VideoPanel");
@@ -352,6 +382,12 @@ internal static class Program
                 window.WindowState = WindowState.Maximized;
                 PressKey(Key.F11);
                 await WaitFor(() => overlay.Children.Contains(controls) && controls.IsVisible, "F11 bật toàn màn hình");
+                Invoke(popoutButton);
+                await WaitFor(() => popup.IsVisible && Window.GetWindow(overlay)?.Owner == popup && window.WindowStyle == WindowStyle.SingleBorderWindow,
+                    "Mở cửa sổ nổi từ chế độ toàn màn hình");
+                Invoke(fullscreen);
+                await WaitFor(() => !popup.IsVisible && Window.GetWindow(overlay)?.Owner == window && window.WindowStyle == WindowStyle.None,
+                    "Chuyển trực tiếp từ cửa sổ nổi sang toàn màn hình");
                 Invoke(window, "FullscreenButton");
                 await WaitFor(() => windowedControls.Children.Contains(controls), "Biểu tượng thoát khôi phục thanh điều khiển");
                 Check(window.WindowState == WindowState.Maximized && window.WindowStyle == WindowStyle.SingleBorderWindow,

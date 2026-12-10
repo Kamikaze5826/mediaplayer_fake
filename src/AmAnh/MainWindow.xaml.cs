@@ -43,6 +43,8 @@ public partial class MainWindow : Window
     private bool _paused;
     private bool _active;
     private bool _fullscreen;
+    private bool _videoPoppedOut;
+    private VideoPopoutWindow? _popout;
     private bool _openShortcutPending;
     private WindowState _windowStateBeforeFullscreen;
     private double _volumeBeforeMute = 80;
@@ -141,6 +143,7 @@ public partial class MainWindow : Window
         SaveSession();
         StopCurrent();
         Video.MediaPlayer = null;
+        _popout?.Close();
         _player?.Dispose();
         _vlc?.Dispose();
     }
@@ -216,7 +219,7 @@ public partial class MainWindow : Window
 
     private async Task OpenFileOrFolderAsync()
     {
-        var owner = _fullscreen ? Window.GetWindow(FullscreenOverlay) ?? this : this;
+        var owner = _fullscreen || _videoPoppedOut ? Window.GetWindow(FullscreenOverlay) ?? this : this;
         if (FileOrFolderPicker.Show(new WindowInteropHelper(owner).Handle) is not { } path)
             return;
 
@@ -459,6 +462,12 @@ public partial class MainWindow : Window
             if (!e.IsRepeat)
                 SetFullscreen(!_fullscreen);
         }
+        else if (modifiers == ModifierKeys.None && e.Key == Key.Escape && _videoPoppedOut)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat)
+                ReturnVideoToMain(activateMain: true);
+        }
         else
         {
             if (_fullscreen)
@@ -557,10 +566,96 @@ public partial class MainWindow : Window
 
     private void ToggleFullscreen(object sender, RoutedEventArgs e) => SetFullscreen(!_fullscreen);
 
+    private void ToggleVideoPopout(object sender, RoutedEventArgs e)
+    {
+        if (_videoPoppedOut)
+        {
+            ReturnVideoToMain(activateMain: true);
+            return;
+        }
+        if (Video.Visibility != Visibility.Visible)
+            return;
+
+        SetFullscreen(false);
+        if (_popout is null)
+        {
+            _popout = new VideoPopoutWindow();
+            _popout.PreviewKeyDown += WindowKeyDown;
+            _popout.Closing += PopoutClosing;
+        }
+
+        _videoPoppedOut = true;
+        PopoutPlaceholder.Visibility = Visibility.Visible;
+        SeekPreview.IsOpen = false;
+        RestoreVideoCursor();
+        SetCompactControls(true);
+        MovePlaybackControls(FullscreenOverlay, new Thickness(8, 0, 8, 8));
+        SetButtonIcon(PopoutButton, "ReturnVideoIcon", "Đưa video về cửa sổ chính");
+
+        // Move the existing VideoView so the active LibVLC output keeps the same HWND.
+        MainVideoHost.Children.Remove(Video);
+        _popout.VideoHost.Children.Add(Video);
+        _popout.Show();
+        _popout.Activate();
+        UpdatePlayButton();
+    }
+
+    private void PopoutClosing(object? sender, CancelEventArgs e)
+    {
+        if (_closing.IsCancellationRequested)
+            return;
+
+        e.Cancel = true;
+        ReturnVideoToMain(activateMain: true);
+    }
+
+    private void ReturnVideoToMain(bool activateMain = false)
+    {
+        if (!_videoPoppedOut || _popout is null)
+            return;
+
+        _videoPoppedOut = false;
+        SeekPreview.IsOpen = false;
+        RestoreVideoCursor();
+        _popout.VideoHost.Children.Remove(Video);
+        MainVideoHost.Children.Insert(0, Video);
+        _popout.Hide();
+        PopoutPlaceholder.Visibility = Visibility.Collapsed;
+        MovePlaybackControls(WindowedControls, new Thickness(0, 16, 0, 0));
+        SetCompactControls(false);
+        SetButtonIcon(PopoutButton, "PopoutIcon", "Mở cửa sổ video nổi");
+        if (activateMain)
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+            PopoutButton.Focus();
+        }
+        UpdatePlayButton();
+    }
+
+    private void MovePlaybackControls(Grid host, Thickness margin)
+    {
+        ((Grid)PlaybackControls.Parent).Children.Remove(PlaybackControls);
+        host.Children.Add(PlaybackControls);
+        PlaybackControls.Margin = margin;
+        PlaybackControls.Visibility = Visibility.Visible;
+    }
+
+    private void SetCompactControls(bool compact)
+    {
+        PreviousButton.Visibility = NextButton.Visibility = Shuffle.Visibility = RepeatButton.Visibility =
+            VolumeText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        PlaybackControls.Padding = compact ? new Thickness(8, 4, 8, 4) : new Thickness(16, 8, 16, 8);
+    }
+
     private void SetFullscreen(bool fullscreen)
     {
         if (_fullscreen == fullscreen)
             return;
+
+        if (fullscreen)
+            ReturnVideoToMain(activateMain: true);
 
         SeekPreview.IsOpen = false;
         _fullscreen = fullscreen;
@@ -590,9 +685,7 @@ public partial class MainWindow : Window
         UpdatePlayButton();
         if (fullscreen)
         {
-            WindowedControls.Children.Remove(PlaybackControls);
-            FullscreenOverlay.Children.Add(PlaybackControls);
-            PlaybackControls.Margin = new Thickness(20, 0, 20, 16);
+            MovePlaybackControls(FullscreenOverlay, new Thickness(20, 0, 20, 16));
             ShowFullscreenControls();
             if (!FullscreenOverlay.Focus())
                 Focus();
@@ -600,10 +693,7 @@ public partial class MainWindow : Window
         else
         {
             _fullscreenControlsTimer.Stop();
-            FullscreenOverlay.Children.Remove(PlaybackControls);
-            WindowedControls.Children.Add(PlaybackControls);
-            PlaybackControls.Margin = new Thickness(0, 16, 0, 0);
-            PlaybackControls.Visibility = Visibility.Visible;
+            MovePlaybackControls(WindowedControls, new Thickness(0, 16, 0, 0));
             FullscreenButton.Focus();
         }
     }
@@ -613,6 +703,7 @@ public partial class MainWindow : Window
         if (!visible)
         {
             RestoreVideoCursor();
+            ReturnVideoToMain();
             SetFullscreen(false);
         }
         if (visible != (Video.Visibility == Visibility.Visible))
@@ -624,7 +715,7 @@ public partial class MainWindow : Window
         }
         Video.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         TrackCard.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
-        FullscreenButton.IsEnabled = visible;
+        FullscreenButton.IsEnabled = PopoutButton.IsEnabled = visible;
     }
 
     private void StartFolder(int row) => StartPlayback(null, row);
@@ -671,7 +762,7 @@ public partial class MainWindow : Window
 
     private bool ControlsCurrentTrack()
     {
-        if (!_active || _fullscreen)
+        if (!_active || _fullscreen || _videoPoppedOut)
             return _active;
         if (_libraryView == LibraryView.Search)
             return SelectedLibraryTrack is not { } result || SameTrack(result.Path, _current);

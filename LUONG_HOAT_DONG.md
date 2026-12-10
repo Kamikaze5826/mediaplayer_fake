@@ -20,6 +20,8 @@ Cửa sổ chính đọc `%LOCALAPPDATA%\AmAnh\theme.txt` trước khi hiển th
 6. Với MP4, biểu tượng toàn màn hình hoặc **F11** mở rộng vùng video mà vẫn giữ phiên phát. Cùng một thanh điều khiển xuất hiện ở đáy video và tự ẩn sau 2 giây không thao tác. Con trỏ trên vùng video tự ẩn sau 2 giây đứng yên ở cả cửa sổ thường và toàn màn hình. Di chuột để hiện lại. Biểu tượng thu nhỏ, **Esc** hoặc **F11** khôi phục cửa sổ. Chế độ này tự thoát khi chuyển sang MP3 hoặc khi danh sách dừng.
 7. Khi đóng, MP34 lưu thư mục, tệp, playlist và vị trí gần nhất vào `%LOCALAPPDATA%\AmAnh\session.json`. Lần mở sau, ứng dụng nạp lại thư mục và hiển thị tệp đã lưu. Bấm **Phát** để tiếp tục từ vị trí đó. Nếu bài cuối đã phát hết, lần phát tiếp bắt đầu từ đầu bài.
 
+Cửa sổ **Video nổi** nhận cùng vùng phát và thanh điều khiển thu gọn, giữ trạng thái và vị trí phát. Cửa sổ nổi có thể kéo và đổi kích thước, đồng thời vẫn hiện khi thu nhỏ cửa sổ chính. Đóng hoặc đưa video về sẽ gắn vùng phát lại vào cửa sổ chính. Nếu danh sách dừng hoặc chuyển sang MP3, cửa sổ nổi tự ẩn.
+
 ## Playlist riêng
 
 1. Bấm **Playlist** trong khung bên trái để xem playlist đã lưu hoặc tạo playlist mới. Chọn một playlist để xem các bài và thao tác thêm, bỏ, sắp xếp, đổi tên hoặc xóa. Bấm **←** để quay về danh sách playlist. Xóa playlist có hộp xác nhận.

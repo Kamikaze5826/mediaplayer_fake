@@ -10,6 +10,7 @@ Từ thư mục gốc, chạy `dotnet run --project tests/AmAnh.Tests -c Release
 | Phát MP3 → MP4 → MP3 trong cửa sổ WPF | Tự chuyển cả hai chiều, MP3 có tên bài và MP4 có đầu ra video |
 | Bật và thoát toàn màn hình khi phát MP4 | Giữ vị trí phát, hiện thanh biểu tượng, tự ẩn khi chuột đứng yên, hiện lại khi di chuột và khôi phục giao diện khi thoát |
 | Để con trỏ đứng yên trên video | Con trỏ ẩn sau 2 giây ở cửa sổ thường và toàn màn hình, hiện lại khi di chuột hoặc rời vùng video |
+| Chuyển MP4 giữa cửa sổ chính, cửa sổ nổi và toàn màn hình | Giữ vị trí và trạng thái phát, giới hạn kích thước cửa sổ nổi, tiếp tục hiển thị khi thu nhỏ MP34 và đưa video về khi đóng |
 | Tạm dừng, phát tiếp, tua và chỉnh âm lượng | LibVLC cập nhật trạng thái, vị trí và âm lượng. Bấm vào hình MP4 để đổi trạng thái phát. Rê thanh tua hiện mốc xem trước, còn thao tác tua và chỉnh âm lượng hiện giá trị mới |
 | Đóng rồi mở lại khi đang xem video | Nạp lại thư mục, chọn video lần trước và phát tiếp từ vị trí đã lưu sau khi bấm Phát |
 | Tệp hỏng và đường dẫn mất | Báo lỗi và phát tệp hợp lệ theo sau |
